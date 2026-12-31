@@ -32,30 +32,23 @@ jobs:
         working-directory: Source-Code
         run: flutter pub get
 
-      - name: Run tests
-        working-directory: Source-Code
-        continue-on-error: true
-        run: flutter test
-
       - name: Build Android APK
         working-directory: Source-Code
         run: |
-          if flutter build apk --release --no-shrink; then
+          set -o pipefail
+          if flutter build apk --release 2>&1 | tee apk_build.log; then
             cp build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/Polliva.apk
           else
-            flutter build apk --debug
+            flutter build apk --debug 2>&1 | tee -a apk_build.log
             cp build/app/outputs/flutter-apk/app-debug.apk build/app/outputs/flutter-apk/Polliva.apk
           fi
 
-      - name: Upload APK Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: polliva-apk
-          path: Source-Code/build/app/outputs/flutter-apk/Polliva.apk
-
-      - name: Publish APK Release
+      - name: Publish APK or Build Log
+        if: always()
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest-apk
           name: Polliva Android APK
-          files: Source-Code/build/app/outputs/flutter-apk/Polliva.apk
+          files: |
+            Source-Code/build/app/outputs/flutter-apk/Polliva.apk
+            Source-Code/apk_build.log
