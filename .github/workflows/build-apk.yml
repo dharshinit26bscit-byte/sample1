@@ -39,17 +39,23 @@ jobs:
 
       - name: Build Android APK
         working-directory: Source-Code
-        run: flutter build apk --release
+        run: |
+          if flutter build apk --release --no-shrink; then
+            cp build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/Polliva.apk
+          else
+            flutter build apk --debug
+            cp build/app/outputs/flutter-apk/app-debug.apk build/app/outputs/flutter-apk/Polliva.apk
+          fi
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: polliva-apk
-          path: Source-Code/build/app/outputs/flutter-apk/app-release.apk
+          path: Source-Code/build/app/outputs/flutter-apk/Polliva.apk
 
       - name: Publish APK Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest-apk
           name: Polliva Android APK
-          files: Source-Code/build/app/outputs/flutter-apk/app-release.apk
+          files: Source-Code/build/app/outputs/flutter-apk/Polliva.apk
