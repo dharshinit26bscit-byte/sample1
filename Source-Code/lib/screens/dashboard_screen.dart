@@ -3,12 +3,14 @@ import 'package:flutter/material.dart';
 import '../models/poll.dart';
 import '../providers/auth_store.dart';
 import '../providers/poll_store.dart';
+import '../services/gamification_service.dart';
 import '../services/poll_recommendation_engine.dart';
 import '../theme/app_theme.dart';
 import '../widgets/live_poll_chart.dart';
 import '../widgets/poll_card.dart';
 import '../widgets/poll_discussion_sheet.dart';
 import 'compare_polls_screen.dart';
+import 'leaderboard_screen.dart';
 
 /// Main Home feed screen for Polliva.
 class DashboardScreen extends StatelessWidget {
@@ -63,6 +65,25 @@ class DashboardScreen extends StatelessWidget {
                     const SizedBox(height: 6),
                   if (onOpenDecisionBoard != null) ...[
                     _DecisionBoardBanner(onTap: onOpenDecisionBoard!),
+                    const SizedBox(height: 12),
+                  ],
+                  if (authStore != null) ...[
+                    _StreakLeaderboardPill(
+                      levelInfo: GamificationService.computeLevel(
+                        user: authStore!.currentUser,
+                        allPolls: store.allPolls,
+                      ),
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => LeaderboardScreen(
+                              store: store,
+                              authStore: authStore!,
+                            ),
+                          ),
+                        );
+                      },
+                    ),
                     const SizedBox(height: 14),
                   ],
                   _FeaturedHeroCard(
@@ -385,6 +406,67 @@ class _PollivaHeader extends StatelessWidget {
           label: const Text('New Poll'),
         ),
       ],
+    );
+  }
+}
+
+class _StreakLeaderboardPill extends StatelessWidget {
+  const _StreakLeaderboardPill({
+    required this.levelInfo,
+    required this.onTap,
+  });
+
+  final AchievementLevelInfo levelInfo;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: Ink(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(
+          color: PollivaColors.pureWhite,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: PollivaColors.borderViolet),
+        ),
+        child: Row(
+          children: [
+            const Icon(
+              Icons.local_fire_department_rounded,
+              size: 18,
+              color: PollivaColors.royalPurple,
+            ),
+            const SizedBox(width: 6),
+            Text(
+              '${levelInfo.streakDays}d Streak',
+              style: const TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w800,
+                color: PollivaColors.royalPurple,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'Lvl ${levelInfo.level} ${levelInfo.title} · ${levelInfo.points} pts',
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: PollivaColors.inkIndigo,
+                ),
+              ),
+            ),
+            const Icon(
+              Icons.emoji_events_outlined,
+              size: 18,
+              color: PollivaColors.electricBlue,
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

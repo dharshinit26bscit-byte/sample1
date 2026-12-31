@@ -4,10 +4,12 @@ import '../models/poll.dart';
 import '../providers/auth_store.dart';
 import '../providers/decision_board_store.dart';
 import '../providers/poll_store.dart';
+import '../services/gamification_service.dart';
 import '../services/trust_score_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/poll_card.dart';
 import '../widgets/poll_discussion_sheet.dart';
+import 'leaderboard_screen.dart';
 
 enum _HistoryFilter { voted, created, saved }
 
@@ -247,6 +249,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
       user: user,
       allPolls: widget.store.allPolls,
       decisions: widget.boardStore?.filteredDecisions ?? const [],
+    );
+    final levelInfo = GamificationService.computeLevel(
+      user: user,
+      allPolls: widget.store.allPolls,
     );
 
     final achievements = <_Achievement>[
@@ -526,6 +532,52 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
           const SizedBox(height: 16),
           _CommunityTrustCard(report: trustReport),
+          const SizedBox(height: 16),
+          Card(
+            child: ListTile(
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => LeaderboardScreen(
+                      store: widget.store,
+                      authStore: widget.authStore,
+                    ),
+                  ),
+                );
+              },
+              leading: Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  gradient: PollivaColors.brandGradient,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(
+                  Icons.emoji_events_rounded,
+                  color: PollivaColors.pureWhite,
+                ),
+              ),
+              title: Text(
+                'Level ${levelInfo.level} · ${levelInfo.title}',
+                style: const TextStyle(
+                  fontWeight: FontWeight.w800,
+                  color: PollivaColors.inkIndigo,
+                ),
+              ),
+              subtitle: Text(
+                '${levelInfo.points} pts · ${levelInfo.streakDays}-day streak · View Leaderboard',
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: PollivaColors.royalPurple,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              trailing: const Icon(
+                Icons.chevron_right_rounded,
+                color: PollivaColors.royalPurple,
+              ),
+            ),
+          ),
           const SizedBox(height: 16),
           Card(
             child: SwitchListTile.adaptive(

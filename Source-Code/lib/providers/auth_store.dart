@@ -19,6 +19,7 @@ class PollivaUser {
     this.interests = const ['Tech', 'Design', 'Product'],
     this.favoriteCategories = const ['Design', 'Tech'],
     this.preferredRegion = 'India',
+    this.votingStreakDays = 1,
     this.isVerified = true,
   });
 
@@ -33,6 +34,7 @@ class PollivaUser {
   final List<String> interests;
   final List<String> favoriteCategories;
   final String preferredRegion;
+  final int votingStreakDays;
   final bool isVerified;
 
   String get handle {
@@ -54,6 +56,7 @@ class PollivaUser {
     List<String>? interests,
     List<String>? favoriteCategories,
     String? preferredRegion,
+    int? votingStreakDays,
   }) {
     return PollivaUser(
       id: id,
@@ -67,6 +70,7 @@ class PollivaUser {
       interests: interests ?? this.interests,
       favoriteCategories: favoriteCategories ?? this.favoriteCategories,
       preferredRegion: preferredRegion ?? this.preferredRegion,
+      votingStreakDays: votingStreakDays ?? this.votingStreakDays,
       isVerified: isVerified,
     );
   }
@@ -83,6 +87,7 @@ class PollivaUser {
         'interests': interests,
         'favoriteCategories': favoriteCategories,
         'preferredRegion': preferredRegion,
+        'votingStreakDays': votingStreakDays,
         'isVerified': isVerified,
       };
 
@@ -104,6 +109,7 @@ class PollivaUser {
                 .toList() ??
             const ['Design', 'Tech'],
         preferredRegion: json['preferredRegion'] as String? ?? 'India',
+        votingStreakDays: json['votingStreakDays'] as int? ?? 1,
         isVerified: json['isVerified'] as bool? ?? true,
       );
 }
@@ -445,6 +451,14 @@ class AuthStore extends ChangeNotifier {
     final user = _currentUser;
     if (user == null || user.preferredRegion == region) return;
     _currentUser = user.copyWith(preferredRegion: region);
+    await _persist();
+    notifyListeners();
+  }
+
+  Future<void> incrementDailyStreak() async {
+    final user = _currentUser;
+    if (user == null) return;
+    _currentUser = user.copyWith(votingStreakDays: user.votingStreakDays + 1);
     await _persist();
     notifyListeners();
   }
