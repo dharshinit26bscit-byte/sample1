@@ -4,6 +4,7 @@ import '../models/poll.dart';
 import '../providers/auth_store.dart';
 import '../providers/poll_store.dart';
 import '../services/ai_poll_assistant.dart';
+import '../services/voice_poll_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/poll_card.dart';
 
@@ -722,6 +723,313 @@ class _CreatePollScreenState extends State<CreatePollScreen> {
     topicController.dispose();
   }
 
+  Future<void> _showVoicePollSheet() async {
+    final voiceService = VoicePollService();
+    final spokenController = TextEditingController();
+    var localeId = 'ta-IN';
+    var isListening = false;
+
+    const tamilSamples = [
+      'நமது கல்லூரியில் அடுத்த நிகழ்வு எப்போது நடத்தலாம்?',
+      'வேலை செய்ய சிறந்த நேரம் எது?',
+      'நமது நகரத்தில் எந்த வசதி முதலில் மேம்படுத்த வேண்டும்?',
+    ];
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: PollivaColors.pureWhite,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (sheetContext) {
+        return StatefulBuilder(
+          builder: (sheetContext, setSheetState) {
+            final draft = spokenController.text.trim().isNotEmpty
+                ? VoicePollService.processVoiceCommand(
+                    spokenText: spokenController.text,
+                    fallbackCategory: _selectedCategory,
+                  )
+                : null;
+
+            return DraggableScrollableSheet(
+              initialChildSize: 0.80,
+              minChildSize: 0.55,
+              maxChildSize: 0.94,
+              expand: false,
+              builder: (context, scrollController) {
+                return ListView(
+                  controller: scrollController,
+                  padding: EdgeInsets.fromLTRB(
+                    20,
+                    16,
+                    20,
+                    MediaQuery.of(sheetContext).viewInsets.bottom + 24,
+                  ),
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          width: 38,
+                          height: 38,
+                          decoration: BoxDecoration(
+                            gradient: PollivaColors.brandGradient,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: const Icon(
+                            Icons.mic_rounded,
+                            color: PollivaColors.pureWhite,
+                            size: 20,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        const Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Voice Poll Studio',
+                                style: TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w800,
+                                  color: PollivaColors.inkIndigo,
+                                ),
+                              ),
+                              Text(
+                                'Speak in Tamil or English — auto-translates & creates options',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: PollivaColors.mutedSlate,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    SegmentedButton<String>(
+                      segments: const [
+                        ButtonSegment(
+                          value: 'ta-IN',
+                          label: Text('தமிழ் → English'),
+                          icon: Icon(Icons.translate_rounded),
+                        ),
+                        ButtonSegment(
+                          value: 'en-IN',
+                          label: Text('English Voice'),
+                          icon: Icon(Icons.record_voice_over_outlined),
+                        ),
+                      ],
+                      selected: {localeId},
+                      onSelectionChanged: (s) =>
+                          setSheetState(() => localeId = s.first),
+                    ),
+                    const SizedBox(height: 14),
+                    Center(
+                      child: InkWell(
+                        onTap: () async {
+                          if (isListening) {
+                            await voiceService.stopListening();
+                            setSheetState(() => isListening = false);
+                          } else {
+                            setSheetState(() => isListening = true);
+                            await voiceService.startListening(
+                              localeId: localeId,
+                              onResult: (words) {
+                                setSheetState(() {
+                                  spokenController.text = words;
+                                });
+                              },
+                            );
+                          }
+                        },
+                        borderRadius: BorderRadius.circular(99),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 20,
+                            vertical: 12,
+                          ),
+                          decoration: BoxDecoration(
+                            gradient: PollivaColors.brandGradient,
+                            borderRadius: BorderRadius.circular(99),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                isListening
+                                    ? Icons.stop_circle_outlined
+                                    : Icons.mic_rounded,
+                                color: PollivaColors.pureWhite,
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                isListening
+                                    ? 'Listening... Tap to stop'
+                                    : 'Tap Mic to Speak',
+                                style: const TextStyle(
+                                  color: PollivaColors.pureWhite,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    TextField(
+                      controller: spokenController,
+                      maxLines: 2,
+                      onChanged: (_) => setSheetState(() {}),
+                      decoration: const InputDecoration(
+                        labelText: 'Spoken Voice Transcript',
+                        hintText:
+                            'Speak or type in தமிழ் / English...',
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    const Text(
+                      'Try a Tamil voice sample:',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: PollivaColors.mutedSlate,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: tamilSamples.map((sample) {
+                        return ActionChip(
+                          onPressed: () {
+                            setSheetState(() {
+                              spokenController.text = sample;
+                            });
+                          },
+                          label: Text(
+                            sample,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 11.5),
+                          ),
+                          backgroundColor: PollivaColors.mistViolet,
+                          side: const BorderSide(
+                            color: PollivaColors.borderViolet,
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                    if (draft != null) ...[
+                      const SizedBox(height: 16),
+                      Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          gradient: PollivaColors.softSurfaceGradient,
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(color: PollivaColors.borderViolet),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                if (draft.wasTamilTranslated)
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 3,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: PollivaColors.electricBlue,
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: const Text(
+                                      'Translated from தமிழ்',
+                                      style: TextStyle(
+                                        color: PollivaColors.pureWhite,
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                const Spacer(),
+                                Text(
+                                  draft.suggestedCategory.label,
+                                  style: const TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: PollivaColors.royalPurple,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              draft.englishQuestion,
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w800,
+                                color: PollivaColors.inkIndigo,
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 6,
+                              children: draft.generatedOptions
+                                  .map(
+                                    (opt) => Chip(
+                                      label: Text(
+                                        opt,
+                                        style: const TextStyle(fontSize: 11.5),
+                                      ),
+                                      backgroundColor: PollivaColors.pureWhite,
+                                      side: const BorderSide(
+                                        color: PollivaColors.borderViolet,
+                                      ),
+                                    ),
+                                  )
+                                  .toList(),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      FilledButton.icon(
+                        onPressed: () {
+                          setState(() {
+                            _questionController.text = draft.englishQuestion;
+                            _useCustomCategory = false;
+                            _selectedCategory = draft.suggestedCategory;
+                          });
+                          _applyOptions(draft.generatedOptions);
+                          Navigator.pop(sheetContext);
+                        },
+                        style: FilledButton.styleFrom(
+                          backgroundColor: PollivaColors.royalPurple,
+                          foregroundColor: PollivaColors.pureWhite,
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                        ),
+                        icon: const Icon(Icons.check_rounded),
+                        label: const Text('Apply Voice Poll'),
+                      ),
+                    ],
+                  ],
+                );
+              },
+            );
+          },
+        );
+      },
+    );
+
+    await voiceService.stopListening();
+    spokenController.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
@@ -801,6 +1109,24 @@ class _CreatePollScreenState extends State<CreatePollScreen> {
                     ),
                   ],
                 ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              onPressed: _showVoicePollSheet,
+              style: OutlinedButton.styleFrom(
+                foregroundColor: PollivaColors.royalPurple,
+                backgroundColor: PollivaColors.pureWhite,
+                side: const BorderSide(color: PollivaColors.borderViolet),
+                padding: const EdgeInsets.symmetric(vertical: 13),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+              ),
+              icon: const Icon(Icons.mic_rounded),
+              label: const Text(
+                'Create Poll by Voice (தமிழ் / English)',
+                style: TextStyle(fontWeight: FontWeight.w700),
               ),
             ),
             const SizedBox(height: 16),
