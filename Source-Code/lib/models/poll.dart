@@ -186,15 +186,33 @@ class Poll {
           ? customCategory!.trim()
           : category.label;
 
-  String get deadlineLabel {
-    if (deadline == null) return timeRemaining;
+  bool get isClosed =>
+      deadline != null && !deadline!.isAfter(DateTime.now());
+
+  Duration get remainingDuration {
+    if (deadline == null) return Duration.zero;
     final diff = deadline!.difference(DateTime.now());
-    if (diff.isNegative) return 'Closed';
-    if (diff.inDays >= 1) return '${diff.inDays}d left';
-    if (diff.inHours >= 1) return '${diff.inHours}h left';
-    final mins = diff.inMinutes.clamp(1, 59);
-    return '${mins}m left';
+    return diff.isNegative ? Duration.zero : diff;
   }
+
+  String formatCountdown([DateTime? reference]) {
+    if (deadline == null) return timeRemaining;
+    final now = reference ?? DateTime.now();
+    final diff = deadline!.difference(now);
+    if (diff.isNegative || diff == Duration.zero) return 'Closed';
+
+    final days = diff.inDays;
+    final hours = diff.inHours.remainder(24).toString().padLeft(2, '0');
+    final mins = diff.inMinutes.remainder(60).toString().padLeft(2, '0');
+    final secs = diff.inSeconds.remainder(60).toString().padLeft(2, '0');
+
+    if (days >= 1) {
+      return '${days}d ${hours}h ${mins}m';
+    }
+    return '${hours}h ${mins}m ${secs}s';
+  }
+
+  String get deadlineLabel => formatCountdown();
 
   int get totalVotes => options.fold<int>(0, (sum, item) => sum + item.votes);
 

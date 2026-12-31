@@ -1,41 +1,50 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:rainwater_calculator/providers/auth_store.dart';
+import 'package:rainwater_calculator/models/poll.dart';
 import 'package:rainwater_calculator/providers/poll_store.dart';
-import 'package:rainwater_calculator/screens/leaderboard_screen.dart';
 import 'package:rainwater_calculator/theme/app_theme.dart';
+import 'package:rainwater_calculator/widgets/poll_card.dart';
 
 void main() {
   testWidgets(
-      'Polliva Leaderboard displays levels, daily streaks, points, and rankings',
+      'Polliva displays live countdown timer and closes voting when expired',
       (tester) async {
-    final pollStore = PollStore();
-    final authStore = AuthStore();
-
-    await authStore.signInWithGoogle(
-      name: 'Dharshini',
-      email: 'dharshini@polliva.app',
+    final store = PollStore();
+    await store.createPoll(
+      question: 'Short-lived poll countdown test?',
+      category: PollCategory.tech,
+      optionDrafts: const [
+        PollOptionDraft(label: 'Option A'),
+        PollOptionDraft(label: 'Option B'),
+      ],
+      deadline: DateTime.now().add(const Duration(seconds: 2)),
     );
 
+    final createdPoll = store.allPolls.first;
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light,
-        home: LeaderboardScreen(
-          store: pollStore,
-          authStore: authStore,
+        home: Scaffold(
+          body: PollCard(
+            poll: createdPoll,
+            onVote: (optId) => store.vote(createdPoll.id, optId),
+            onToggleBookmark: () {},
+          ),
         ),
       ),
     );
 
-    expect(find.text('Community Leaderboard'), findsOneWidget);
-    expect(find.text('1-Day Streak'), findsOneWidget);
-    expect(find.text('Top Contributors'), findsOneWidget);
-    expect(find.text('Dharshini (You)'), findsOneWidget);
+    expect(find.text('Voting Closed'), findsNothing);
+    expect(find.text('Tap an option to vote'), findsOneWidget);
 
-    await tester.tap(find.text('+ Check-in Streak'));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pump();
 
-    expect(find.text('2-Day Streak'), findsOneWidget);
+    expect(find.text('Voting Closed'), findsOneWidget);
+    expect(find.text('Final results · Voting closed'), findsOneWidget);
+
+    store.vote(createdPoll.id, createdPoll.options.first.id);
+    expect(store.allPolls.first.totalVotes, 0);
   });
 }

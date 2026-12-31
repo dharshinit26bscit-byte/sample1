@@ -8,6 +8,7 @@ import '../services/poll_recommendation_engine.dart';
 import '../theme/app_theme.dart';
 import '../widgets/live_poll_chart.dart';
 import '../widgets/poll_card.dart';
+import '../widgets/poll_countdown_badge.dart';
 import '../widgets/poll_discussion_sheet.dart';
 import 'compare_polls_screen.dart';
 import 'leaderboard_screen.dart';
@@ -915,7 +916,7 @@ class _FeaturedHeroCard extends StatelessWidget {
           Row(
             children: [
               FilledButton(
-                onPressed: onQuickVote,
+                onPressed: poll.isClosed ? null : onQuickVote,
                 style: FilledButton.styleFrom(
                   backgroundColor: PollivaColors.pureWhite,
                   foregroundColor: PollivaColors.royalPurple,
@@ -925,18 +926,16 @@ class _FeaturedHeroCard extends StatelessWidget {
                   ),
                 ),
                 child: Text(
-                  poll.hasVoted ? 'Voted ✓' : 'Vote Top Choice',
+                  poll.isClosed
+                      ? 'Voting Closed'
+                      : (poll.hasVoted ? 'Voted ✓' : 'Vote Top Choice'),
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
               ),
               const SizedBox(width: 12),
-              Text(
-                poll.timeRemaining,
-                style: TextStyle(
-                  color: PollivaColors.pureWhite.withValues(alpha: 0.85),
-                  fontWeight: FontWeight.w600,
-                  fontSize: 13,
-                ),
+              PollCountdownBadge(
+                poll: poll,
+                onLightBackground: false,
               ),
             ],
           ),

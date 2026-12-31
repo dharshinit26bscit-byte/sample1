@@ -4,6 +4,7 @@ import '../models/poll.dart';
 import '../theme/app_theme.dart';
 import 'consensus_meter.dart';
 import 'live_poll_chart.dart';
+import 'poll_countdown_badge.dart';
 
 /// Renders an option's image thumbnail (supports curated `preset:` cards and network URLs).
 class OptionImageThumbnail extends StatelessWidget {
@@ -124,44 +125,46 @@ class PollCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
+    return StatefulBuilder(
+      builder: (context, setLocalState) {
+        final isClosed = poll.isClosed;
+        return Card(
+          child: Padding(
+            padding: const EdgeInsets.all(18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _AuthorAvatar(name: poll.authorName),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        poll.authorName,
-                        style: textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                          color: PollivaColors.inkIndigo,
-                        ),
+                Row(
+                  children: [
+                    _AuthorAvatar(name: poll.authorName),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            poll.authorName,
+                            style: textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w700,
+                              color: PollivaColors.inkIndigo,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          PollCountdownBadge(
+                            poll: poll,
+                            onExpired: () => setLocalState(() {}),
+                          ),
+                        ],
                       ),
-                      Text(
-                        '${poll.authorHandle} · ${poll.deadlineLabel}',
-                        style: textTheme.bodySmall?.copyWith(
-                          color: PollivaColors.mutedSlate,
-                        ),
-                      ),
-                    ],
-                  ),
+                    ),
+                    _CategoryBadge(
+                      label: poll.categoryLabel,
+                      icon: poll.customCategory != null
+                          ? Icons.label_outline_rounded
+                          : poll.category.icon,
+                    ),
+                  ],
                 ),
-                _CategoryBadge(
-                  label: poll.categoryLabel,
-                  icon: poll.customCategory != null
-                      ? Icons.label_outline_rounded
-                      : poll.category.icon,
-                ),
-              ],
-            ),
             const SizedBox(height: 14),
             Text(
               poll.question,
@@ -188,8 +191,8 @@ class PollCard extends StatelessWidget {
                 accentColor: optionChartColor(i),
                 percentage: poll.percentageFor(poll.options[i]),
                 isSelected: poll.selectedOptionId == poll.options[i].id,
-                showResults: poll.hasVoted,
-                onTap: () => onVote(poll.options[i].id),
+                showResults: poll.hasVoted || isClosed,
+                onTap: isClosed ? null : () => onVote(poll.options[i].id),
               ),
               const SizedBox(height: 10),
             ],
@@ -228,7 +231,16 @@ class PollCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                if (poll.votedAnonymously)
+                if (isClosed)
+                  const Text(
+                    'Final results · Voting closed',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Color(0xFFB91C1C),
+                      fontWeight: FontWeight.w600,
+                    ),
+                  )
+                else if (poll.votedAnonymously)
                   Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 9,
@@ -331,6 +343,8 @@ class PollCard extends StatelessWidget {
         ),
       ),
     );
+      },
+    );
   }
 }
 
@@ -358,6 +372,8 @@ class _AuthorAvatar extends StatelessWidget {
           fontSize: 15,
         ),
       ),
+    );
+      },
     );
   }
 }
@@ -410,7 +426,7 @@ class _PollOptionTile extends StatelessWidget {
   final double percentage;
   final bool isSelected;
   final bool showResults;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -518,6 +534,8 @@ class _PollOptionTile extends StatelessWidget {
           ),
         ),
       ),
+    );
+      },
     );
   }
 }

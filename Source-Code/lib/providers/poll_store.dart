@@ -149,6 +149,7 @@ class PollStore extends ChangeNotifier {
     if (index == -1) return;
 
     final poll = _polls[index];
+    if (poll.isClosed) return;
     final previousOptionId = poll.selectedOptionId;
     final useAnonymous = anonymous && poll.allowAnonymous;
     if (previousOptionId == optionId && poll.votedAnonymously == useAnonymous) {
@@ -393,155 +394,163 @@ class PollStore extends ChangeNotifier {
     }
   }
 
-  static List<Poll> _initialPolls() => [
-        const Poll(
-          id: 'p1',
-          question: 'Which UI theme feels cleanest for mobile productivity apps?',
-          description:
-              'Compare clarity, contrast, and daily readability across these three visual styles.',
-          authorName: 'Aarav Mehta',
-          authorHandle: '@aarav_ux',
-          category: PollCategory.design,
-          timeRemaining: '14h left',
-          isFeatured: true,
-          isBookmarked: true,
-          anonymousVotesCount: 42,
-          location: PollLocation(
-            latitude: 12.9716,
-            longitude: 77.5946,
-            placeName: 'Bengaluru Tech Hub',
-            region: 'India',
-          ),
-          options: [
-            PollOption(
-              id: 'p1_o1',
-              label: 'Violet & Crisp White',
-              votes: 184,
-              imageUrl: 'preset:violet',
-            ),
-            PollOption(
-              id: 'p1_o2',
-              label: 'Royal Blue Glass',
-              votes: 126,
-              imageUrl: 'preset:blue',
-            ),
-            PollOption(
-              id: 'p1_o3',
-              label: 'Minimal Monochrome',
-              votes: 68,
-            ),
-          ],
-          comments: [
-            PollComment(
-              id: 'c1',
-              authorName: 'Maya Lin',
-              authorHandle: '@maya_ui',
-              text:
-                  'Violet + crisp white keeps cards super scannable without straining eyes.',
-              timeAgo: '18m ago',
-              sharedOptionLabel: 'Violet & Crisp White',
-              likes: 14,
-              replies: [
-                PollComment(
-                  id: 'r1',
-                  authorName: 'Rohan S',
-                  authorHandle: '@rohan_dev',
-                  text:
-                      'Agreed! Looking at the live results, it is leading by a wide margin too.',
-                  timeAgo: '9m ago',
-                  likes: 5,
-                ),
-              ],
-            ),
-          ],
+  static List<Poll> _initialPolls() {
+    final now = DateTime.now();
+    return [
+      Poll(
+        id: 'p1',
+        question: 'Which UI theme feels cleanest for mobile productivity apps?',
+        description:
+            'Compare clarity, contrast, and daily readability across these three visual styles.',
+        authorName: 'Aarav Mehta',
+        authorHandle: '@aarav_ux',
+        category: PollCategory.design,
+        timeRemaining: '14h left',
+        deadline: now.add(const Duration(hours: 14)),
+        isFeatured: true,
+        isBookmarked: true,
+        anonymousVotesCount: 42,
+        location: const PollLocation(
+          latitude: 12.9716,
+          longitude: 77.5946,
+          placeName: 'Bengaluru Tech Hub',
+          region: 'India',
         ),
-        const Poll(
-          id: 'p2',
-          question: 'Preferred state management for medium Flutter apps in 2026?',
-          description:
-              'Considering maintainability, testability, and onboarding speed for a 4-person team.',
-          authorName: 'Priya Nair',
-          authorHandle: '@priya_dev',
-          category: PollCategory.tech,
-          timeRemaining: '2d left',
-          location: PollLocation(
-            latitude: 37.7749,
-            longitude: -122.4194,
-            placeName: 'San Francisco Bay',
-            region: 'USA',
+        options: const [
+          PollOption(
+            id: 'p1_o1',
+            label: 'Violet & Crisp White',
+            votes: 184,
+            imageUrl: 'preset:violet',
           ),
-          options: [
-            PollOption(id: 'p2_o1', label: 'Riverpod', votes: 215),
-            PollOption(
-              id: 'p2_o2',
-              label: 'ChangeNotifier / Provider',
-              votes: 142,
-            ),
-            PollOption(id: 'p2_o3', label: 'Bloc / Cubit', votes: 118),
-            PollOption(id: 'p2_o4', label: 'Signals', votes: 64),
-          ],
-        ),
-        const Poll(
-          id: 'p3',
-          question: 'Best time slot for Friday design & code sprint?',
-          authorName: 'KPR Tech Club',
-          authorHandle: '@kpr_builders',
-          category: PollCategory.campus,
-          timeRemaining: '6h left',
-          location: PollLocation(
-            latitude: 11.0168,
-            longitude: 76.9558,
-            placeName: 'Coimbatore Campus',
-            region: 'India',
+          PollOption(
+            id: 'p1_o2',
+            label: 'Royal Blue Glass',
+            votes: 126,
+            imageUrl: 'preset:blue',
           ),
-          options: [
-            PollOption(id: 'p3_o1', label: '10:00 AM – 12:30 PM', votes: 92),
-            PollOption(id: 'p3_o2', label: '2:00 PM – 4:30 PM', votes: 149),
-            PollOption(id: 'p3_o3', label: '5:00 PM – 7:00 PM', votes: 43),
-          ],
-        ),
-        const Poll(
-          id: 'p4',
-          question: 'Which feature should Polliva ship next?',
-          authorName: 'Polliva Team',
-          authorHandle: '@polliva',
-          category: PollCategory.product,
-          timeRemaining: '5d left',
-          location: PollLocation(
-            latitude: 51.5072,
-            longitude: -0.1276,
-            placeName: 'London Innovation District',
-            region: 'UK',
+          PollOption(
+            id: 'p1_o3',
+            label: 'Minimal Monochrome',
+            votes: 68,
           ),
-          options: [
-            PollOption(
-              id: 'p4_o1',
-              label: 'Live QR code poll sharing',
-              votes: 310,
-              imageUrl: 'preset:qr',
-            ),
-            PollOption(id: 'p4_o2', label: 'Anonymous team mode', votes: 245),
-            PollOption(id: 'p4_o3', label: 'Scheduled poll closing', votes: 129),
-          ],
-        ),
-        const Poll(
-          id: 'p5',
-          question: 'Go-to focus drink during late-night builds?',
-          authorName: 'Neha Verma',
-          authorHandle: '@neha_v',
-          category: PollCategory.lifestyle,
-          timeRemaining: '1d left',
-          location: PollLocation(
-            latitude: 35.6762,
-            longitude: 139.6503,
-            placeName: 'Shibuya Crossing',
-            region: 'Japan',
+        ],
+        comments: const [
+          PollComment(
+            id: 'c1',
+            authorName: 'Maya Lin',
+            authorHandle: '@maya_ui',
+            text:
+                'Violet + crisp white keeps cards super scannable without straining eyes.',
+            timeAgo: '18m ago',
+            sharedOptionLabel: 'Violet & Crisp White',
+            likes: 14,
+            replies: [
+              PollComment(
+                id: 'r1',
+                authorName: 'Rohan S',
+                authorHandle: '@rohan_dev',
+                text:
+                    'Agreed! Looking at the live results, it is leading by a wide margin too.',
+                timeAgo: '9m ago',
+                likes: 5,
+              ),
+            ],
           ),
-          options: [
-            PollOption(id: 'p5_o1', label: 'Iced Americano', votes: 112),
-            PollOption(id: 'p5_o2', label: 'Masala Chai', votes: 196),
-            PollOption(id: 'p5_o3', label: 'Matcha Latte', votes: 74),
-          ],
+        ],
+      ),
+      Poll(
+        id: 'p2',
+        question: 'Preferred state management for medium Flutter apps in 2026?',
+        description:
+            'Considering maintainability, testability, and onboarding speed for a 4-person team.',
+        authorName: 'Priya Nair',
+        authorHandle: '@priya_dev',
+        category: PollCategory.tech,
+        timeRemaining: '2d left',
+        deadline: now.add(const Duration(days: 2)),
+        location: const PollLocation(
+          latitude: 37.7749,
+          longitude: -122.4194,
+          placeName: 'San Francisco Bay',
+          region: 'USA',
         ),
-      ];
+        options: const [
+          PollOption(id: 'p2_o1', label: 'Riverpod', votes: 215),
+          PollOption(
+            id: 'p2_o2',
+            label: 'ChangeNotifier / Provider',
+            votes: 142,
+          ),
+          PollOption(id: 'p2_o3', label: 'Bloc / Cubit', votes: 118),
+          PollOption(id: 'p2_o4', label: 'Signals', votes: 64),
+        ],
+      ),
+      Poll(
+        id: 'p3',
+        question: 'Best time slot for Friday design & code sprint?',
+        authorName: 'KPR Tech Club',
+        authorHandle: '@kpr_builders',
+        category: PollCategory.campus,
+        timeRemaining: '6h left',
+        deadline: now.add(const Duration(hours: 6)),
+        location: const PollLocation(
+          latitude: 11.0168,
+          longitude: 76.9558,
+          placeName: 'Coimbatore Campus',
+          region: 'India',
+        ),
+        options: const [
+          PollOption(id: 'p3_o1', label: '10:00 AM – 12:30 PM', votes: 92),
+          PollOption(id: 'p3_o2', label: '2:00 PM – 4:30 PM', votes: 149),
+          PollOption(id: 'p3_o3', label: '5:00 PM – 7:00 PM', votes: 43),
+        ],
+      ),
+      Poll(
+        id: 'p4',
+        question: 'Which feature should Polliva ship next?',
+        authorName: 'Polliva Team',
+        authorHandle: '@polliva',
+        category: PollCategory.product,
+        timeRemaining: '5d left',
+        deadline: now.add(const Duration(days: 5)),
+        location: const PollLocation(
+          latitude: 51.5072,
+          longitude: -0.1276,
+          placeName: 'London Innovation District',
+          region: 'UK',
+        ),
+        options: const [
+          PollOption(
+            id: 'p4_o1',
+            label: 'Live QR code poll sharing',
+            votes: 310,
+            imageUrl: 'preset:qr',
+          ),
+          PollOption(id: 'p4_o2', label: 'Anonymous team mode', votes: 245),
+          PollOption(id: 'p4_o3', label: 'Scheduled poll closing', votes: 129),
+        ],
+      ),
+      Poll(
+        id: 'p5',
+        question: 'Go-to focus drink during late-night builds?',
+        authorName: 'Neha Verma',
+        authorHandle: '@neha_v',
+        category: PollCategory.lifestyle,
+        timeRemaining: '1d left',
+        deadline: now.add(const Duration(days: 1)),
+        location: const PollLocation(
+          latitude: 35.6762,
+          longitude: 139.6503,
+          placeName: 'Shibuya Crossing',
+          region: 'Japan',
+        ),
+        options: const [
+          PollOption(id: 'p5_o1', label: 'Iced Americano', votes: 112),
+          PollOption(id: 'p5_o2', label: 'Masala Chai', votes: 196),
+          PollOption(id: 'p5_o3', label: 'Matcha Latte', votes: 74),
+        ],
+      ),
+    ];
+  }
 }
