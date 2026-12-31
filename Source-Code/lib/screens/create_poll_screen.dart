@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/poll.dart';
 import '../providers/auth_store.dart';
 import '../providers/poll_store.dart';
+import '../services/ai_poll_assistant.dart';
 import '../theme/app_theme.dart';
 import '../widgets/poll_card.dart';
 
@@ -302,6 +303,423 @@ class _CreatePollScreenState extends State<CreatePollScreen> {
     widget.onPublished();
   }
 
+  void _applyOptions(List<String> labels) {
+    setState(() {
+      for (final item in _options) {
+        item.controller.dispose();
+      }
+      _options
+        ..clear()
+        ..addAll(
+          labels.take(6).map((label) {
+            final item = _OptionInputItem();
+            item.controller.text = label;
+            return item;
+          }),
+        );
+      while (_options.length < 2) {
+        _options.add(_OptionInputItem());
+      }
+    });
+  }
+
+  Future<void> _showAiAssistantSheet({int initialTab = 0}) async {
+    final topicController = TextEditingController();
+    var activeTab = initialTab;
+    var selectedCat = _selectedCategory;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: PollivaColors.pureWhite,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (sheetContext) {
+        return StatefulBuilder(
+          builder: (sheetContext, setSheetState) {
+            final ideas = AiPollAssistant.generateIdeas(
+              category: selectedCat,
+              topicHint: topicController.text,
+            );
+            final suggestedOptions = AiPollAssistant.suggestOptions(
+              question: _questionController.text,
+              category: selectedCat,
+            );
+            final improvement =
+                AiPollAssistant.improveQuestion(_questionController.text);
+
+            return DraggableScrollableSheet(
+              initialChildSize: 0.78,
+              minChildSize: 0.55,
+              maxChildSize: 0.94,
+              expand: false,
+              builder: (context, scrollController) {
+                return ListView(
+                  controller: scrollController,
+                  padding: EdgeInsets.fromLTRB(
+                    20,
+                    16,
+                    20,
+                    MediaQuery.of(sheetContext).viewInsets.bottom + 24,
+                  ),
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          width: 38,
+                          height: 38,
+                          decoration: BoxDecoration(
+                            gradient: PollivaColors.brandGradient,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: const Icon(
+                            Icons.auto_awesome_rounded,
+                            color: PollivaColors.pureWhite,
+                            size: 20,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        const Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'AI Poll Assistant',
+                                style: TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w800,
+                                  color: PollivaColors.inkIndigo,
+                                ),
+                              ),
+                              Text(
+                                'Generate ideas, options & clearer questions',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: PollivaColors.mutedSlate,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    SegmentedButton<int>(
+                      segments: const [
+                        ButtonSegment(
+                          value: 0,
+                          label: Text('Generate'),
+                          icon: Icon(Icons.lightbulb_outline_rounded),
+                        ),
+                        ButtonSegment(
+                          value: 1,
+                          label: Text('Options'),
+                          icon: Icon(Icons.list_alt_rounded),
+                        ),
+                        ButtonSegment(
+                          value: 2,
+                          label: Text('Improve'),
+                          icon: Icon(Icons.auto_fix_high_rounded),
+                        ),
+                      ],
+                      selected: {activeTab},
+                      onSelectionChanged: (s) =>
+                          setSheetState(() => activeTab = s.first),
+                    ),
+                    const SizedBox(height: 16),
+                    if (activeTab == 0) ...[
+                      TextField(
+                        controller: topicController,
+                        onChanged: (_) => setSheetState(() {}),
+                        decoration: const InputDecoration(
+                          labelText: 'Topic keyword (optional)',
+                          hintText: 'e.g. remote work, Flutter, campus fest',
+                          prefixIcon: Icon(
+                            Icons.search_rounded,
+                            color: PollivaColors.royalPurple,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        children: PollCategory.values
+                            .where((c) => c != PollCategory.all)
+                            .map((cat) {
+                          final selected = selectedCat == cat;
+                          return ChoiceChip(
+                            selected: selected,
+                            onSelected: (_) =>
+                                setSheetState(() => selectedCat = cat),
+                            label: Text(cat.label),
+                            showCheckmark: false,
+                            selectedColor: PollivaColors.royalPurple,
+                            backgroundColor: PollivaColors.mistViolet,
+                            labelStyle: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: selected
+                                  ? PollivaColors.pureWhite
+                                  : PollivaColors.inkIndigo,
+                            ),
+                          );
+                        }).toList(),
+                      ),
+                      const SizedBox(height: 14),
+                      for (final idea in ideas) ...[
+                        Container(
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: PollivaColors.iceWhite,
+                            borderRadius: BorderRadius.circular(16),
+                            border:
+                                Border.all(color: PollivaColors.borderViolet),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                idea.question,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  color: PollivaColors.inkIndigo,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                idea.description,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: PollivaColors.mutedSlate,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Wrap(
+                                spacing: 6,
+                                runSpacing: 6,
+                                children: idea.options
+                                    .map(
+                                      (o) => Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 8,
+                                          vertical: 4,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: PollivaColors.softViolet,
+                                          borderRadius:
+                                              BorderRadius.circular(10),
+                                        ),
+                                        child: Text(
+                                          o,
+                                          style: const TextStyle(
+                                            fontSize: 11.5,
+                                            fontWeight: FontWeight.w600,
+                                            color: PollivaColors.royalPurple,
+                                          ),
+                                        ),
+                                      ),
+                                    )
+                                    .toList(),
+                              ),
+                              const SizedBox(height: 10),
+                              Align(
+                                alignment: Alignment.centerRight,
+                                child: FilledButton.tonal(
+                                  onPressed: () {
+                                    setState(() {
+                                      _questionController.text = idea.question;
+                                      _descriptionController.text =
+                                          idea.description;
+                                      _useCustomCategory = false;
+                                      _selectedCategory = idea.category;
+                                    });
+                                    _applyOptions(idea.options);
+                                    Navigator.pop(sheetContext);
+                                  },
+                                  child: const Text('Use This Poll'),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                      ],
+                    ] else if (activeTab == 1) ...[
+                      Text(
+                        _questionController.text.trim().isEmpty
+                            ? 'Suggested options for ${selectedCat.label}:'
+                            : 'Suggested options for "${_questionController.text.trim()}":',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          color: PollivaColors.inkIndigo,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      for (var i = 0; i < suggestedOptions.length; i++) ...[
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 12,
+                          ),
+                          decoration: BoxDecoration(
+                            color: PollivaColors.iceWhite,
+                            borderRadius: BorderRadius.circular(14),
+                            border:
+                                Border.all(color: PollivaColors.borderViolet),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.check_circle_outline_rounded,
+                                size: 18,
+                                color: PollivaColors.electricBlue,
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  suggestedOptions[i],
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                    color: PollivaColors.inkIndigo,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                      ],
+                      const SizedBox(height: 8),
+                      FilledButton.icon(
+                        onPressed: () {
+                          _applyOptions(suggestedOptions);
+                          Navigator.pop(sheetContext);
+                        },
+                        style: FilledButton.styleFrom(
+                          backgroundColor: PollivaColors.royalPurple,
+                          foregroundColor: PollivaColors.pureWhite,
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                        ),
+                        icon: const Icon(Icons.auto_awesome_rounded),
+                        label: const Text('Apply Suggested Options'),
+                      ),
+                    ] else ...[
+                      Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          gradient: PollivaColors.softSurfaceGradient,
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(color: PollivaColors.borderViolet),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                const Text(
+                                  'Clarity Score',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    color: PollivaColors.inkIndigo,
+                                  ),
+                                ),
+                                const Spacer(),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: PollivaColors.royalPurple,
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                  child: Text(
+                                    '${improvement.clarityScore}/100',
+                                    style: const TextStyle(
+                                      color: PollivaColors.pureWhite,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                            const Text(
+                              'Suggested Rewrite:',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: PollivaColors.mutedSlate,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              improvement.improved,
+                              style: const TextStyle(
+                                fontSize: 15.5,
+                                fontWeight: FontWeight.w800,
+                                color: PollivaColors.inkIndigo,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            for (final tip in improvement.tips) ...[
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Icon(
+                                    Icons.tips_and_updates_outlined,
+                                    size: 16,
+                                    color: PollivaColors.electricBlue,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      tip,
+                                      style: const TextStyle(
+                                        fontSize: 12.5,
+                                        color: PollivaColors.mutedSlate,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 6),
+                            ],
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      FilledButton.icon(
+                        onPressed: () {
+                          setState(() {
+                            _questionController.text = improvement.improved;
+                          });
+                          Navigator.pop(sheetContext);
+                        },
+                        style: FilledButton.styleFrom(
+                          backgroundColor: PollivaColors.electricBlue,
+                          foregroundColor: PollivaColors.pureWhite,
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                        ),
+                        icon: const Icon(Icons.auto_fix_high_rounded),
+                        label: const Text('Apply Improved Question'),
+                      ),
+                    ],
+                  ],
+                );
+              },
+            );
+          },
+        );
+      },
+    );
+
+    topicController.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
@@ -328,19 +746,87 @@ class _CreatePollScreenState extends State<CreatePollScreen> {
                 color: PollivaColors.mutedSlate,
               ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 14),
+            InkWell(
+              onTap: () => _showAiAssistantSheet(initialTab: 0),
+              borderRadius: BorderRadius.circular(18),
+              child: Ink(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  gradient: PollivaColors.brandGradient,
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: PollivaColors.pureWhite.withValues(alpha: 0.2),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Icon(
+                        Icons.auto_awesome_rounded,
+                        color: PollivaColors.pureWhite,
+                        size: 20,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'AI Poll Assistant',
+                            style: TextStyle(
+                              color: PollivaColors.pureWhite,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 14.5,
+                            ),
+                          ),
+                          Text(
+                            'Generate questions, suggest options & improve clarity',
+                            style: TextStyle(
+                              color: PollivaColors.pureWhite,
+                              fontSize: 11.5,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Icon(
+                      Icons.chevron_right_rounded,
+                      color: PollivaColors.pureWhite,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
             Card(
               child: Padding(
                 padding: const EdgeInsets.all(18),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'Question',
-                      style: textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: PollivaColors.inkIndigo,
-                      ),
+                    Row(
+                      children: [
+                        Text(
+                          'Question',
+                          style: textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: PollivaColors.inkIndigo,
+                          ),
+                        ),
+                        const Spacer(),
+                        TextButton.icon(
+                          onPressed: () => _showAiAssistantSheet(initialTab: 2),
+                          style: TextButton.styleFrom(
+                            visualDensity: VisualDensity.compact,
+                          ),
+                          icon: const Icon(Icons.auto_fix_high_rounded, size: 16),
+                          label: const Text('Improve'),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 10),
                     TextFormField(
