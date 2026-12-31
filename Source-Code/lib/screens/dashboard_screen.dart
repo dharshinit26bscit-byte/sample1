@@ -8,6 +8,7 @@ import '../theme/app_theme.dart';
 import '../widgets/live_poll_chart.dart';
 import '../widgets/poll_card.dart';
 import '../widgets/poll_discussion_sheet.dart';
+import 'compare_polls_screen.dart';
 
 /// Main Home feed screen for Polliva.
 class DashboardScreen extends StatelessWidget {
@@ -162,6 +163,33 @@ class DashboardScreen extends StatelessWidget {
                         ),
                       ),
                       const Spacer(),
+                      ActionChip(
+                        onPressed: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => ComparePollsScreen(store: store),
+                            ),
+                          );
+                        },
+                        avatar: const Icon(
+                          Icons.compare_arrows_rounded,
+                          size: 16,
+                          color: PollivaColors.electricBlue,
+                        ),
+                        label: const Text(
+                          'Compare',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: PollivaColors.electricBlue,
+                          ),
+                        ),
+                        backgroundColor: PollivaColors.pureWhite,
+                        side: const BorderSide(
+                          color: PollivaColors.borderViolet,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
                       ActionChip(
                         onPressed: () =>
                             store.setLiveUpdates(!store.liveUpdatesEnabled),

@@ -8,6 +8,7 @@ import '../widgets/consensus_meter.dart';
 import '../widgets/live_poll_chart.dart';
 import '../widgets/poll_card.dart';
 import '../widgets/poll_discussion_sheet.dart';
+import 'compare_polls_screen.dart';
 
 enum _TrendingFilter {
   all('All Trending'),
@@ -105,6 +106,17 @@ class _ExploreScreenState extends State<ExploreScreen> {
                     ),
                   ],
                 ),
+              ),
+              FilledButton.tonalIcon(
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => ComparePollsScreen(store: widget.store),
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.compare_arrows_rounded, size: 18),
+                label: const Text('Compare'),
               ),
             ],
           ),

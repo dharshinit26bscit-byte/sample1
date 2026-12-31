@@ -1,34 +1,27 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:rainwater_calculator/providers/decision_board_store.dart';
-import 'package:rainwater_calculator/screens/decision_board_screen.dart';
+import 'package:rainwater_calculator/providers/poll_store.dart';
+import 'package:rainwater_calculator/screens/compare_polls_screen.dart';
 import 'package:rainwater_calculator/theme/app_theme.dart';
 
 void main() {
   testWidgets(
-      'Polliva Community Decision Board supports filtering and voting on proposals',
+      'Polliva ComparePollsScreen compares two or more polls with charts and opinions',
       (tester) async {
-    final boardStore = DecisionBoardStore();
+    final store = PollStore();
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light,
-        home: DecisionBoardScreen(boardStore: boardStore),
+        home: ComparePollsScreen(store: store),
       ),
     );
 
-    expect(find.text('Community Decision Board'), findsOneWidget);
-    expect(find.text('Local Problems'), findsWidgets);
-    expect(find.text('Public Facilities'), findsWidgets);
-    expect(find.text('Community Events'), findsWidgets);
-    expect(find.text('Improvements'), findsWidgets);
-
-    await tester.tap(find.text('Support (148)'));
-    await tester.pumpAndSettle();
-    expect(find.text('Support (149)'), findsOneWidget);
-
-    await tester.tap(find.text('Propose'));
-    await tester.pumpAndSettle();
-    expect(find.text('Submit Community Proposal'), findsOneWidget);
+    expect(find.text('Compare Polls'), findsOneWidget);
+    expect(find.text('COMPARISON HIGHLIGHTS'), findsOneWidget);
+    expect(find.text('Consensus & Participation Chart'), findsOneWidget);
+    expect(find.text('Detailed Charts & Community Opinions'), findsOneWidget);
+    expect(find.textContaining('Poll #1'), findsOneWidget);
+    expect(find.textContaining('Poll #2'), findsOneWidget);
   });
 }
