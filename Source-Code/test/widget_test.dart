@@ -1,42 +1,36 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:rainwater_calculator/app.dart';
+import 'package:rainwater_calculator/providers/poll_store.dart';
+import 'package:rainwater_calculator/screens/opinion_map_screen.dart';
+import 'package:rainwater_calculator/theme/app_theme.dart';
 
 void main() {
   testWidgets(
-      'Polliva trending polls section displays popular and participated polls',
+      'Polliva Global Opinion Map lists geo-polls and shows marker details',
       (tester) async {
-    await tester.pumpWidget(const PollivaApp());
-    expect(find.text('Polliva'), findsOneWidget);
+    final store = PollStore();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: OpinionMapScreen(
+          store: store,
+          showMapWidget: false,
+        ),
+      ),
+    );
 
-    await tester.pump(const Duration(milliseconds: 2900));
+    expect(find.text('Global Opinion Map'), findsOneWidget);
+    expect(find.text('All Global'), findsOneWidget);
+    expect(find.text('Nearby (300 km)'), findsOneWidget);
+    expect(find.textContaining('Bengaluru Tech Hub'), findsOneWidget);
+
+    await tester.tap(find.text('Nearby (300 km)'));
     await tester.pumpAndSettle();
+    expect(find.textContaining('Coimbatore Campus'), findsOneWidget);
 
-    final fields = find.byType(TextFormField);
-    await tester.enterText(fields.at(0), 'anyone@domain.com');
-    await tester.enterText(fields.at(1), 'Secure123');
-    await tester.tap(find.text('Continue & Verify OTP'));
+    await tester.tap(find.textContaining('Coimbatore Campus'));
     await tester.pumpAndSettle();
-
-    await tester.tap(find.text('Auto-fill'));
-    await tester.pump();
-    await tester.tap(find.text('Verify & Enter Polliva'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Trending Now'), findsOneWidget);
-
-    await tester.tap(find.text('Explore'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Trending Polls'), findsOneWidget);
-    expect(find.text('All Trending'), findsOneWidget);
-    expect(find.text('Most Voted'), findsOneWidget);
-    expect(find.text('Most Discussed'), findsOneWidget);
-    expect(find.text('High Debate'), findsOneWidget);
-
-    await tester.tap(find.text('Most Voted'));
-    await tester.pumpAndSettle();
-    expect(find.text('#1 Trending'), findsOneWidget);
+    expect(find.text('Tap an option to vote'), findsOneWidget);
   });
 }

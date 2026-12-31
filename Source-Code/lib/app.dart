@@ -6,6 +6,7 @@ import 'screens/create_poll_screen.dart';
 import 'screens/dashboard_screen.dart';
 import 'screens/explore_screen.dart';
 import 'screens/login_screen.dart';
+import 'screens/opinion_map_screen.dart';
 import 'screens/otp_verification_screen.dart';
 import 'screens/profile_screen.dart';
 import 'screens/register_screen.dart';
@@ -81,9 +82,13 @@ class _PollivaAppState extends State<PollivaApp> {
       DashboardScreen(
         store: _store,
         authStore: _authStore,
-        onCreatePoll: () => setState(() => _selectedIndex = 2),
+        onCreatePoll: () => setState(() => _selectedIndex = 3),
       ),
       ExploreScreen(
+        store: _store,
+        authStore: _authStore,
+      ),
+      OpinionMapScreen(
         store: _store,
         authStore: _authStore,
       ),
@@ -127,6 +132,11 @@ class _PollivaAppState extends State<PollivaApp> {
               icon: Icon(Icons.explore_outlined),
               selectedIcon: Icon(Icons.explore_rounded),
               label: 'Explore',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.public_outlined),
+              selectedIcon: Icon(Icons.public_rounded),
+              label: 'Map',
             ),
             NavigationDestination(
               icon: Icon(Icons.add_circle_outline_rounded),

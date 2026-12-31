@@ -57,6 +57,35 @@ class PollOption {
   }
 }
 
+/// Geographic coordinates and label for location-based polls.
+class PollLocation {
+  const PollLocation({
+    required this.latitude,
+    required this.longitude,
+    required this.placeName,
+    this.region = '',
+  });
+
+  final double latitude;
+  final double longitude;
+  final String placeName;
+  final String region;
+
+  Map<String, dynamic> toMap() => {
+        'latitude': latitude,
+        'longitude': longitude,
+        'placeName': placeName,
+        'region': region,
+      };
+
+  factory PollLocation.fromMap(Map<String, dynamic> map) => PollLocation(
+        latitude: (map['latitude'] as num?)?.toDouble() ?? 0.0,
+        longitude: (map['longitude'] as num?)?.toDouble() ?? 0.0,
+        placeName: map['placeName'] as String? ?? 'Unknown Location',
+        region: map['region'] as String? ?? '',
+      );
+}
+
 /// A comment or nested reply in a poll's discussion section.
 class PollComment {
   const PollComment({
@@ -114,6 +143,7 @@ class Poll {
     this.deadline,
     required this.options,
     this.comments = const [],
+    this.location,
     this.selectedOptionId,
     this.allowAnonymous = true,
     this.votedAnonymously = false,
@@ -134,6 +164,7 @@ class Poll {
   final DateTime? deadline;
   final List<PollOption> options;
   final List<PollComment> comments;
+  final PollLocation? location;
   final String? selectedOptionId;
   final bool allowAnonymous;
   final bool votedAnonymously;
@@ -216,6 +247,7 @@ class Poll {
     DateTime? deadline,
     List<PollOption>? options,
     List<PollComment>? comments,
+    PollLocation? location,
     String? selectedOptionId,
     bool clearSelectedOption = false,
     bool? allowAnonymous,
@@ -237,6 +269,7 @@ class Poll {
       deadline: deadline ?? this.deadline,
       options: options ?? this.options,
       comments: comments ?? this.comments,
+      location: location ?? this.location,
       selectedOptionId:
           clearSelectedOption ? null : (selectedOptionId ?? this.selectedOptionId),
       allowAnonymous: allowAnonymous ?? this.allowAnonymous,

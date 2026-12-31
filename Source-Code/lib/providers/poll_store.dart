@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import '../models/poll.dart';
+import '../services/firestore_location_service.dart';
 
 /// In-memory state store managing polls, voting, bookmarks, custom categories,
 /// filtering, and real-time vote updates.
@@ -12,6 +13,7 @@ class PollStore extends ChangeNotifier {
 
   final List<Poll> _polls;
   final List<String> _customCategories = [];
+  final FirestoreLocationService _locationService = FirestoreLocationService();
   final Random _random = Random();
   Timer? _liveTimer;
   bool _liveUpdatesEnabled = false;
@@ -282,7 +284,22 @@ class PollStore extends ChangeNotifier {
 
   static int mathMaxZero(int value) => value < 0 ? 0 : value;
 
-  void createPoll({
+  List<Poll> get geoPolls =>
+      _polls.where((poll) => poll.location != null).toList();
+
+  Future<bool> syncLocationToFirestore(Poll poll) async {
+    final loc = poll.location;
+    if (loc == null) return false;
+    return _locationService.savePollLocation(
+      pollId: poll.id,
+      question: poll.question,
+      category: poll.categoryLabel,
+      location: loc,
+      totalVotes: poll.totalVotes,
+    );
+  }
+
+  Future<void> createPoll({
     required String question,
     String description = '',
     required PollCategory category,
@@ -291,9 +308,10 @@ class PollStore extends ChangeNotifier {
     required DateTime deadline,
     bool allowAnonymous = true,
     bool anonymousHost = false,
+    PollLocation? location,
     String authorName = 'You',
     String authorHandle = '@you',
-  }) {
+  }) async {
     final id = 'poll_${DateTime.now().millisecondsSinceEpoch}';
     final options = <PollOption>[
       for (var i = 0; i < optionDrafts.length; i++)
@@ -325,6 +343,7 @@ class PollStore extends ChangeNotifier {
       timeRemaining: '',
       deadline: deadline,
       allowAnonymous: allowAnonymous,
+      location: location,
       options: options,
       createdByMe: true,
     );
@@ -333,6 +352,9 @@ class PollStore extends ChangeNotifier {
     _selectedCategory = PollCategory.all;
     _selectedCustomCategory = null;
     notifyListeners();
+    if (location != null) {
+      await syncLocationToFirestore(newPoll);
+    }
   }
 
   static List<Poll> _initialPolls() => [
@@ -348,6 +370,12 @@ class PollStore extends ChangeNotifier {
           isFeatured: true,
           isBookmarked: true,
           anonymousVotesCount: 42,
+          location: PollLocation(
+            latitude: 12.9716,
+            longitude: 77.5946,
+            placeName: 'Bengaluru Tech Hub',
+            region: 'India',
+          ),
           options: [
             PollOption(
               id: 'p1_o1',
@@ -400,6 +428,12 @@ class PollStore extends ChangeNotifier {
           authorHandle: '@priya_dev',
           category: PollCategory.tech,
           timeRemaining: '2d left',
+          location: PollLocation(
+            latitude: 37.7749,
+            longitude: -122.4194,
+            placeName: 'San Francisco Bay',
+            region: 'USA',
+          ),
           options: [
             PollOption(id: 'p2_o1', label: 'Riverpod', votes: 215),
             PollOption(
@@ -418,6 +452,12 @@ class PollStore extends ChangeNotifier {
           authorHandle: '@kpr_builders',
           category: PollCategory.campus,
           timeRemaining: '6h left',
+          location: PollLocation(
+            latitude: 11.0168,
+            longitude: 76.9558,
+            placeName: 'Coimbatore Campus',
+            region: 'India',
+          ),
           options: [
             PollOption(id: 'p3_o1', label: '10:00 AM – 12:30 PM', votes: 92),
             PollOption(id: 'p3_o2', label: '2:00 PM – 4:30 PM', votes: 149),
@@ -431,6 +471,12 @@ class PollStore extends ChangeNotifier {
           authorHandle: '@polliva',
           category: PollCategory.product,
           timeRemaining: '5d left',
+          location: PollLocation(
+            latitude: 51.5072,
+            longitude: -0.1276,
+            placeName: 'London Innovation District',
+            region: 'UK',
+          ),
           options: [
             PollOption(
               id: 'p4_o1',
@@ -449,6 +495,12 @@ class PollStore extends ChangeNotifier {
           authorHandle: '@neha_v',
           category: PollCategory.lifestyle,
           timeRemaining: '1d left',
+          location: PollLocation(
+            latitude: 35.6762,
+            longitude: 139.6503,
+            placeName: 'Shibuya Crossing',
+            region: 'Japan',
+          ),
           options: [
             PollOption(id: 'p5_o1', label: 'Iced Americano', votes: 112),
             PollOption(id: 'p5_o2', label: 'Masala Chai', votes: 196),
