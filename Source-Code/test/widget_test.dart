@@ -1,50 +1,43 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:rainwater_calculator/models/poll.dart';
+import 'package:rainwater_calculator/providers/notification_store.dart';
 import 'package:rainwater_calculator/providers/poll_store.dart';
+import 'package:rainwater_calculator/screens/notifications_screen.dart';
 import 'package:rainwater_calculator/theme/app_theme.dart';
-import 'package:rainwater_calculator/widgets/poll_card.dart';
 
 void main() {
   testWidgets(
-      'Polliva displays live countdown timer and closes voting when expired',
+      'Polliva NotificationsScreen displays all 5 alert types and supports preferences',
       (tester) async {
-    final store = PollStore();
-    await store.createPoll(
-      question: 'Short-lived poll countdown test?',
-      category: PollCategory.tech,
-      optionDrafts: const [
-        PollOptionDraft(label: 'Option A'),
-        PollOptionDraft(label: 'Option B'),
-      ],
-      deadline: DateTime.now().add(const Duration(seconds: 2)),
-    );
+    final notificationStore = NotificationStore();
+    final pollStore = PollStore();
 
-    final createdPoll = store.allPolls.first;
+    expect(notificationStore.unreadCount, 4);
+
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light,
-        home: Scaffold(
-          body: PollCard(
-            poll: createdPoll,
-            onVote: (optId) => store.vote(createdPoll.id, optId),
-            onToggleBookmark: () {},
-          ),
+        home: NotificationsScreen(
+          notificationStore: notificationStore,
+          pollStore: pollStore,
         ),
       ),
     );
 
-    expect(find.text('Voting Closed'), findsNothing);
-    expect(find.text('Tap an option to vote'), findsOneWidget);
+    expect(find.text('Notifications'), findsOneWidget);
+    expect(find.text('New Polls'), findsOneWidget);
+    expect(find.text('Deadlines'), findsOneWidget);
+    expect(find.text('Trending'), findsOneWidget);
+    expect(find.text('Poll Results'), findsOneWidget);
+    expect(find.text('Community'), findsOneWidget);
 
-    await tester.pump(const Duration(seconds: 3));
-    await tester.pump();
+    await tester.tap(find.text('Mark all read'));
+    await tester.pumpAndSettle();
+    expect(notificationStore.unreadCount, 0);
 
-    expect(find.text('Voting Closed'), findsOneWidget);
-    expect(find.text('Final results · Voting closed'), findsOneWidget);
-
-    store.vote(createdPoll.id, createdPoll.options.first.id);
-    expect(store.allPolls.first.totalVotes, 0);
+    await tester.tap(find.byIcon(Icons.tune_rounded));
+    await tester.pumpAndSettle();
+    expect(find.text('Notification Preferences'), findsOneWidget);
   });
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/poll.dart';
 import '../providers/auth_store.dart';
+import '../providers/notification_store.dart';
 import '../providers/poll_store.dart';
 import '../services/gamification_service.dart';
 import '../services/poll_recommendation_engine.dart';
@@ -19,14 +20,18 @@ class DashboardScreen extends StatelessWidget {
     super.key,
     required this.store,
     this.authStore,
+    this.notificationStore,
     required this.onCreatePoll,
     this.onOpenDecisionBoard,
+    this.onOpenNotifications,
   });
 
   final PollStore store;
   final AuthStore? authStore;
+  final NotificationStore? notificationStore;
   final VoidCallback onCreatePoll;
   final VoidCallback? onOpenDecisionBoard;
+  final VoidCallback? onOpenNotifications;
 
   @override
   Widget build(BuildContext context) {
@@ -49,7 +54,11 @@ class DashboardScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _PollivaHeader(onCreatePoll: onCreatePoll),
+                  _PollivaHeader(
+                    onCreatePoll: onCreatePoll,
+                    unreadNotifications: notificationStore?.unreadCount ?? 0,
+                    onOpenNotifications: onOpenNotifications,
+                  ),
                   const SizedBox(height: 18),
                   _SearchField(
                     value: store.searchQuery,
@@ -340,9 +349,15 @@ class DashboardScreen extends StatelessWidget {
 }
 
 class _PollivaHeader extends StatelessWidget {
-  const _PollivaHeader({required this.onCreatePoll});
+  const _PollivaHeader({
+    required this.onCreatePoll,
+    this.unreadNotifications = 0,
+    this.onOpenNotifications,
+  });
 
   final VoidCallback onCreatePoll;
+  final int unreadNotifications;
+  final VoidCallback? onOpenNotifications;
 
   @override
   Widget build(BuildContext context) {
@@ -393,6 +408,22 @@ class _PollivaHeader extends StatelessWidget {
             ],
           ),
         ),
+        if (onOpenNotifications != null) ...[
+          IconButton(
+            onPressed: onOpenNotifications,
+            tooltip: 'Notifications',
+            icon: Badge.count(
+              count: unreadNotifications,
+              isLabelVisible: unreadNotifications > 0,
+              backgroundColor: PollivaColors.electricBlue,
+              child: const Icon(
+                Icons.notifications_none_rounded,
+                color: PollivaColors.inkIndigo,
+              ),
+            ),
+          ),
+          const SizedBox(width: 4),
+        ],
         FilledButton.icon(
           onPressed: onCreatePoll,
           style: FilledButton.styleFrom(

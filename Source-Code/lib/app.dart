@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 
 import 'providers/auth_store.dart';
 import 'providers/decision_board_store.dart';
+import 'providers/notification_store.dart';
 import 'providers/poll_store.dart';
 import 'screens/create_poll_screen.dart';
 import 'screens/dashboard_screen.dart';
 import 'screens/decision_board_screen.dart';
 import 'screens/explore_screen.dart';
 import 'screens/login_screen.dart';
+import 'screens/notifications_screen.dart';
 import 'screens/opinion_map_screen.dart';
 import 'screens/otp_verification_screen.dart';
 import 'screens/profile_screen.dart';
@@ -29,6 +31,7 @@ class _PollivaAppState extends State<PollivaApp> {
   final PollStore _store = PollStore();
   final AuthStore _authStore = AuthStore();
   final DecisionBoardStore _decisionBoardStore = DecisionBoardStore();
+  final NotificationStore _notificationStore = NotificationStore();
 
   late bool _showingSplash = widget.showSplash;
   bool _showRegister = false;
@@ -45,6 +48,7 @@ class _PollivaAppState extends State<PollivaApp> {
     _store.dispose();
     _authStore.dispose();
     _decisionBoardStore.dispose();
+    _notificationStore.dispose();
     super.dispose();
   }
 
@@ -86,7 +90,18 @@ class _PollivaAppState extends State<PollivaApp> {
       DashboardScreen(
         store: _store,
         authStore: _authStore,
+        notificationStore: _notificationStore,
         onCreatePoll: () => setState(() => _selectedIndex = 3),
+        onOpenNotifications: () {
+          Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => NotificationsScreen(
+                notificationStore: _notificationStore,
+                pollStore: _store,
+              ),
+            ),
+          );
+        },
         onOpenDecisionBoard: () {
           Navigator.of(context).push(
             MaterialPageRoute<void>(
@@ -109,7 +124,18 @@ class _PollivaAppState extends State<PollivaApp> {
       CreatePollScreen(
         store: _store,
         authStore: _authStore,
-        onPublished: () => setState(() => _selectedIndex = 0),
+        onPublished: () {
+          final latest = _store.allPolls.isNotEmpty ? _store.allPolls.first : null;
+          if (latest != null) {
+            _notificationStore.sendNotification(
+              title: 'New Poll Published',
+              body: '"${latest.question}" is now open for voting.',
+              type: NotificationType.newPoll,
+              pollId: latest.id,
+            );
+          }
+          setState(() => _selectedIndex = 0);
+        },
       ),
       ProfileScreen(
         store: _store,
@@ -178,7 +204,12 @@ class _PollivaAppState extends State<PollivaApp> {
       darkTheme: AppTheme.dark,
       themeMode: ThemeMode.light,
       home: AnimatedBuilder(
-        animation: Listenable.merge([_store, _authStore, _decisionBoardStore]),
+        animation: Listenable.merge([
+          _store,
+          _authStore,
+          _decisionBoardStore,
+          _notificationStore,
+        ]),
         builder: (context, _) {
           return AnimatedSwitcher(
             duration: const Duration(milliseconds: 450),
