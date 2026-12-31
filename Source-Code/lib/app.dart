@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 
+import 'providers/auth_store.dart';
 import 'providers/poll_store.dart';
 import 'screens/activity_screen.dart';
 import 'screens/create_poll_screen.dart';
 import 'screens/dashboard_screen.dart';
 import 'screens/explore_screen.dart';
+import 'screens/login_screen.dart';
+import 'screens/otp_verification_screen.dart';
+import 'screens/register_screen.dart';
 import 'screens/splash_screen.dart';
 import 'theme/app_theme.dart';
 
@@ -20,13 +24,119 @@ class PollivaApp extends StatefulWidget {
 
 class _PollivaAppState extends State<PollivaApp> {
   final PollStore _store = PollStore();
+  final AuthStore _authStore = AuthStore();
+
   late bool _showingSplash = widget.showSplash;
+  bool _showRegister = false;
   int _selectedIndex = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _authStore.initialize();
+  }
 
   @override
   void dispose() {
     _store.dispose();
+    _authStore.dispose();
     super.dispose();
+  }
+
+  Widget _buildBody() {
+    if (_showingSplash) {
+      return SplashScreen(
+        key: const ValueKey('polliva_splash'),
+        onComplete: () {
+          if (mounted) {
+            setState(() => _showingSplash = false);
+          }
+        },
+      );
+    }
+
+    if (_authStore.pendingOtp != null) {
+      return OtpVerificationScreen(
+        key: const ValueKey('polliva_otp'),
+        authStore: _authStore,
+      );
+    }
+
+    if (!_authStore.isAuthenticated) {
+      if (_showRegister) {
+        return RegisterScreen(
+          key: const ValueKey('polliva_register'),
+          authStore: _authStore,
+          onGoToLogin: () => setState(() => _showRegister = false),
+        );
+      }
+      return LoginScreen(
+        key: const ValueKey('polliva_login'),
+        authStore: _authStore,
+        onGoToRegister: () => setState(() => _showRegister = true),
+      );
+    }
+
+    final destinations = <Widget>[
+      DashboardScreen(
+        store: _store,
+        onCreatePoll: () => setState(() => _selectedIndex = 2),
+      ),
+      ExploreScreen(store: _store),
+      CreatePollScreen(
+        store: _store,
+        onPublished: () => setState(() => _selectedIndex = 0),
+      ),
+      ActivityScreen(
+        store: _store,
+        authStore: _authStore,
+      ),
+    ];
+
+    return Scaffold(
+      key: const ValueKey('polliva_home'),
+      body: IndexedStack(
+        index: _selectedIndex,
+        children: destinations,
+      ),
+      bottomNavigationBar: Container(
+        decoration: const BoxDecoration(
+          border: Border(
+            top: BorderSide(
+              color: PollivaColors.borderViolet,
+              width: 1,
+            ),
+          ),
+        ),
+        child: NavigationBar(
+          selectedIndex: _selectedIndex,
+          onDestinationSelected: (index) =>
+              setState(() => _selectedIndex = index),
+          destinations: const [
+            NavigationDestination(
+              icon: Icon(Icons.home_outlined),
+              selectedIcon: Icon(Icons.home_rounded),
+              label: 'Home',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.explore_outlined),
+              selectedIcon: Icon(Icons.explore_rounded),
+              label: 'Explore',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.add_circle_outline_rounded),
+              selectedIcon: Icon(Icons.add_circle_rounded),
+              label: 'Create',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.insights_outlined),
+              selectedIcon: Icon(Icons.insights_rounded),
+              label: 'Activity',
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
@@ -37,81 +147,16 @@ class _PollivaAppState extends State<PollivaApp> {
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
       themeMode: ThemeMode.light,
-      home: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 500),
-        switchInCurve: Curves.easeOut,
-        switchOutCurve: Curves.easeIn,
-        child: _showingSplash
-            ? SplashScreen(
-                key: const ValueKey('polliva_splash'),
-                onComplete: () {
-                  if (mounted) {
-                    setState(() => _showingSplash = false);
-                  }
-                },
-              )
-            : AnimatedBuilder(
-                key: const ValueKey('polliva_home'),
-                animation: _store,
-                builder: (context, _) {
-                  final destinations = <Widget>[
-                    DashboardScreen(
-                      store: _store,
-                      onCreatePoll: () => setState(() => _selectedIndex = 2),
-                    ),
-                    ExploreScreen(store: _store),
-                    CreatePollScreen(
-                      store: _store,
-                      onPublished: () => setState(() => _selectedIndex = 0),
-                    ),
-                    ActivityScreen(store: _store),
-                  ];
-
-                  return Scaffold(
-                    body: IndexedStack(
-                      index: _selectedIndex,
-                      children: destinations,
-                    ),
-                    bottomNavigationBar: Container(
-                      decoration: const BoxDecoration(
-                        border: Border(
-                          top: BorderSide(
-                            color: PollivaColors.borderViolet,
-                            width: 1,
-                          ),
-                        ),
-                      ),
-                      child: NavigationBar(
-                        selectedIndex: _selectedIndex,
-                        onDestinationSelected: (index) =>
-                            setState(() => _selectedIndex = index),
-                        destinations: const [
-                          NavigationDestination(
-                            icon: Icon(Icons.home_outlined),
-                            selectedIcon: Icon(Icons.home_rounded),
-                            label: 'Home',
-                          ),
-                          NavigationDestination(
-                            icon: Icon(Icons.explore_outlined),
-                            selectedIcon: Icon(Icons.explore_rounded),
-                            label: 'Explore',
-                          ),
-                          NavigationDestination(
-                            icon: Icon(Icons.add_circle_outline_rounded),
-                            selectedIcon: Icon(Icons.add_circle_rounded),
-                            label: 'Create',
-                          ),
-                          NavigationDestination(
-                            icon: Icon(Icons.insights_outlined),
-                            selectedIcon: Icon(Icons.insights_rounded),
-                            label: 'Activity',
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                },
-              ),
+      home: AnimatedBuilder(
+        animation: Listenable.merge([_store, _authStore]),
+        builder: (context, _) {
+          return AnimatedSwitcher(
+            duration: const Duration(milliseconds: 450),
+            switchInCurve: Curves.easeOut,
+            switchOutCurve: Curves.easeIn,
+            child: _buildBody(),
+          );
+        },
       ),
     );
   }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/poll.dart';
+import '../providers/auth_store.dart';
 import '../providers/poll_store.dart';
 import '../theme/app_theme.dart';
 import '../widgets/poll_card.dart';
@@ -9,9 +10,14 @@ enum _ActivityFilter { voted, created, saved }
 
 /// Screen displaying the user's voting history, created polls, and saved polls.
 class ActivityScreen extends StatefulWidget {
-  const ActivityScreen({super.key, required this.store});
+  const ActivityScreen({
+    super.key,
+    required this.store,
+    this.authStore,
+  });
 
   final PollStore store;
+  final AuthStore? authStore;
 
   @override
   State<ActivityScreen> createState() => _ActivityScreenState();
@@ -44,6 +50,66 @@ class _ActivityScreenState extends State<ActivityScreen> {
               color: PollivaColors.inkIndigo,
             ),
           ),
+          if (widget.authStore?.currentUser != null) ...[
+            const SizedBox(height: 12),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 42,
+                      height: 42,
+                      decoration: const BoxDecoration(
+                        gradient: PollivaColors.brandGradient,
+                        shape: BoxShape.circle,
+                      ),
+                      alignment: Alignment.center,
+                      child: Text(
+                        widget.authStore!.currentUser!.name.isNotEmpty
+                            ? widget.authStore!.currentUser!.name[0]
+                                .toUpperCase()
+                            : 'P',
+                        style: const TextStyle(
+                          color: PollivaColors.pureWhite,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 16,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            widget.authStore!.currentUser!.name,
+                            style: textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w700,
+                              color: PollivaColors.inkIndigo,
+                            ),
+                          ),
+                          Text(
+                            widget.authStore!.currentUser!.email.isNotEmpty
+                                ? widget.authStore!.currentUser!.email
+                                : widget.authStore!.currentUser!.phone,
+                            style: textTheme.bodySmall?.copyWith(
+                              color: PollivaColors.mutedSlate,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    TextButton.icon(
+                      onPressed: widget.authStore!.signOut,
+                      icon: const Icon(Icons.logout_rounded, size: 18),
+                      label: const Text('Sign out'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
           const SizedBox(height: 16),
           Container(
             padding: const EdgeInsets.all(20),
