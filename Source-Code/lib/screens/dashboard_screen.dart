@@ -13,6 +13,7 @@ import '../widgets/poll_countdown_badge.dart';
 import '../widgets/poll_discussion_sheet.dart';
 import 'compare_polls_screen.dart';
 import 'leaderboard_screen.dart';
+import 'local_discovery_screen.dart';
 
 /// Main Home feed screen for Polliva.
 class DashboardScreen extends StatelessWidget {
@@ -77,6 +78,19 @@ class DashboardScreen extends StatelessWidget {
                     _DecisionBoardBanner(onTap: onOpenDecisionBoard!),
                     const SizedBox(height: 12),
                   ],
+                  _LocalDiscoveryBanner(
+                    onTap: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => LocalDiscoveryScreen(
+                            store: store,
+                            authStore: authStore,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 12),
                   if (authStore != null) ...[
                     _StreakLeaderboardPill(
                       levelInfo: GamificationService.computeLevel(
@@ -438,6 +452,72 @@ class _PollivaHeader extends StatelessWidget {
           label: const Text('New Poll'),
         ),
       ],
+    );
+  }
+}
+
+class _LocalDiscoveryBanner extends StatelessWidget {
+  const _LocalDiscoveryBanner({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(18),
+      child: Ink(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: BoxDecoration(
+          color: PollivaColors.pureWhite,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: PollivaColors.borderViolet),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                color: const Color(0xFFDBEAFE),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Icon(
+                Icons.home_work_outlined,
+                color: PollivaColors.electricBlue,
+                size: 20,
+              ),
+            ),
+            const SizedBox(width: 12),
+            const Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Neighbourhood, City & College Polls',
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w800,
+                      color: PollivaColors.inkIndigo,
+                    ),
+                  ),
+                  Text(
+                    'Discover polls in your local community circle',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      color: PollivaColors.mutedSlate,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(
+              Icons.chevron_right_rounded,
+              color: PollivaColors.electricBlue,
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

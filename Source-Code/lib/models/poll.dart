@@ -2,6 +2,20 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+/// Local community scope for discovering nearby and relevant polls.
+enum CommunityScope {
+  all('All Scopes', Icons.public_rounded),
+  neighbourhood('Neighbourhood', Icons.home_work_outlined),
+  city('City', Icons.location_city_rounded),
+  college('College', Icons.school_outlined),
+  localCommunity('Local Community', Icons.groups_outlined);
+
+  const CommunityScope(this.label, this.icon);
+
+  final String label;
+  final IconData icon;
+}
+
 /// Categories available for Polliva polls.
 enum PollCategory {
   all('All', Icons.auto_awesome_rounded),
@@ -147,6 +161,7 @@ class Poll {
     required this.authorHandle,
     required this.category,
     this.customCategory,
+    this.communityScope = CommunityScope.localCommunity,
     required this.timeRemaining,
     this.deadline,
     required this.options,
@@ -168,6 +183,7 @@ class Poll {
   final String authorHandle;
   final PollCategory category;
   final String? customCategory;
+  final CommunityScope communityScope;
   final String timeRemaining;
   final DateTime? deadline;
   final List<PollOption> options;
@@ -269,6 +285,7 @@ class Poll {
     String? authorHandle,
     PollCategory? category,
     String? customCategory,
+    CommunityScope? communityScope,
     String? timeRemaining,
     DateTime? deadline,
     List<PollOption>? options,
@@ -291,6 +308,7 @@ class Poll {
       authorHandle: authorHandle ?? this.authorHandle,
       category: category ?? this.category,
       customCategory: customCategory ?? this.customCategory,
+      communityScope: communityScope ?? this.communityScope,
       timeRemaining: timeRemaining ?? this.timeRemaining,
       deadline: deadline ?? this.deadline,
       options: options ?? this.options,

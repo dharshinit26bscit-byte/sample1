@@ -18,6 +18,7 @@ class PollStore extends ChangeNotifier {
   Timer? _liveTimer;
   bool _liveUpdatesEnabled = false;
   PollCategory _selectedCategory = PollCategory.all;
+  CommunityScope _selectedScope = CommunityScope.all;
   String? _selectedCustomCategory;
   String _searchQuery = '';
 
@@ -25,6 +26,7 @@ class PollStore extends ChangeNotifier {
   List<String> get customCategories => List.unmodifiable(_customCategories);
   bool get liveUpdatesEnabled => _liveUpdatesEnabled;
   PollCategory get selectedCategory => _selectedCategory;
+  CommunityScope get selectedScope => _selectedScope;
   String? get selectedCustomCategory => _selectedCustomCategory;
   String get searchQuery => _searchQuery;
 
@@ -89,13 +91,17 @@ class PollStore extends ChangeNotifier {
               (poll.customCategory == null &&
                   poll.category == _selectedCategory));
 
+      final matchesScope = _selectedScope == CommunityScope.all ||
+          poll.communityScope == _selectedScope;
+
       final matchesQuery = query.isEmpty ||
           poll.question.toLowerCase().contains(query) ||
           poll.description.toLowerCase().contains(query) ||
           poll.authorName.toLowerCase().contains(query) ||
-          poll.categoryLabel.toLowerCase().contains(query);
+          poll.categoryLabel.toLowerCase().contains(query) ||
+          (poll.location?.placeName.toLowerCase().contains(query) ?? false);
 
-      return matchesCategory && matchesQuery;
+      return matchesCategory && matchesScope && matchesQuery;
     }).toList();
   }
 
@@ -122,6 +128,17 @@ class PollStore extends ChangeNotifier {
     final sorted = [..._polls];
     sorted.sort((a, b) => trendingScore(b).compareTo(trendingScore(a)));
     return sorted;
+  }
+
+  void setCommunityScope(CommunityScope scope) {
+    if (_selectedScope == scope) return;
+    _selectedScope = scope;
+    notifyListeners();
+  }
+
+  List<Poll> pollsForScope(CommunityScope scope) {
+    if (scope == CommunityScope.all) return List.unmodifiable(_polls);
+    return _polls.where((p) => p.communityScope == scope).toList();
   }
 
   void setCategory(PollCategory category) {
@@ -345,6 +362,7 @@ class PollStore extends ChangeNotifier {
     required DateTime deadline,
     bool allowAnonymous = true,
     bool anonymousHost = false,
+    CommunityScope communityScope = CommunityScope.localCommunity,
     PollLocation? location,
     String authorName = 'You',
     String authorHandle = '@you',
@@ -380,6 +398,7 @@ class PollStore extends ChangeNotifier {
       timeRemaining: '',
       deadline: deadline,
       allowAnonymous: allowAnonymous,
+      communityScope: communityScope,
       location: location,
       options: options,
       createdByMe: true,
@@ -405,6 +424,7 @@ class PollStore extends ChangeNotifier {
         authorName: 'Aarav Mehta',
         authorHandle: '@aarav_ux',
         category: PollCategory.design,
+        communityScope: CommunityScope.city,
         timeRemaining: '14h left',
         deadline: now.add(const Duration(hours: 14)),
         isFeatured: true,
@@ -467,6 +487,7 @@ class PollStore extends ChangeNotifier {
         authorName: 'Priya Nair',
         authorHandle: '@priya_dev',
         category: PollCategory.tech,
+        communityScope: CommunityScope.city,
         timeRemaining: '2d left',
         deadline: now.add(const Duration(days: 2)),
         location: const PollLocation(
@@ -492,6 +513,7 @@ class PollStore extends ChangeNotifier {
         authorName: 'KPR Tech Club',
         authorHandle: '@kpr_builders',
         category: PollCategory.campus,
+        communityScope: CommunityScope.college,
         timeRemaining: '6h left',
         deadline: now.add(const Duration(hours: 6)),
         location: const PollLocation(
@@ -512,6 +534,7 @@ class PollStore extends ChangeNotifier {
         authorName: 'Polliva Team',
         authorHandle: '@polliva',
         category: PollCategory.product,
+        communityScope: CommunityScope.localCommunity,
         timeRemaining: '5d left',
         deadline: now.add(const Duration(days: 5)),
         location: const PollLocation(
@@ -537,6 +560,7 @@ class PollStore extends ChangeNotifier {
         authorName: 'Neha Verma',
         authorHandle: '@neha_v',
         category: PollCategory.lifestyle,
+        communityScope: CommunityScope.neighbourhood,
         timeRemaining: '1d left',
         deadline: now.add(const Duration(days: 1)),
         location: const PollLocation(

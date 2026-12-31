@@ -43,6 +43,7 @@ class _CreatePollScreenState extends State<CreatePollScreen> {
   ];
 
   PollCategory _selectedCategory = PollCategory.tech;
+  CommunityScope _selectedScope = CommunityScope.localCommunity;
   bool _useCustomCategory = false;
   bool _allowAnonymous = true;
   bool _anonymousHost = false;
@@ -282,6 +283,7 @@ class _CreatePollScreenState extends State<CreatePollScreen> {
       deadline: _deadline,
       allowAnonymous: _allowAnonymous,
       anonymousHost: _anonymousHost,
+      communityScope: _selectedScope,
       authorName: user?.name ?? 'You',
       authorHandle: user?.handle ?? '@you',
     );
@@ -1024,6 +1026,40 @@ class _CreatePollScreenState extends State<CreatePollScreen> {
                         ),
                       ),
                     ],
+                    const SizedBox(height: 18),
+                    Text(
+                      'Community Scope',
+                      style: textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: PollivaColors.inkIndigo,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: CommunityScope.values
+                          .where((s) => s != CommunityScope.all)
+                          .map((scope) {
+                        final isSelected = _selectedScope == scope;
+                        return ChoiceChip(
+                          selected: isSelected,
+                          onSelected: (_) =>
+                              setState(() => _selectedScope = scope),
+                          label: Text(scope.label),
+                          showCheckmark: false,
+                          selectedColor: PollivaColors.royalPurple,
+                          backgroundColor: PollivaColors.mistViolet,
+                          labelStyle: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: isSelected
+                                ? PollivaColors.pureWhite
+                                : PollivaColors.inkIndigo,
+                          ),
+                        );
+                      }).toList(),
+                    ),
                     const SizedBox(height: 18),
                     Text(
                       'Deadline',
