@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/poll.dart';
 import '../providers/auth_store.dart';
 import '../providers/poll_store.dart';
+import '../services/poll_recommendation_engine.dart';
 import '../theme/app_theme.dart';
 import '../widgets/live_poll_chart.dart';
 import '../widgets/poll_card.dart';
@@ -27,6 +28,10 @@ class DashboardScreen extends StatelessWidget {
     final polls = store.filteredPolls;
     final featured = store.featuredPoll;
     final trendingTop = store.trendingPolls.take(3).toList();
+    final recommended = PollRecommendationEngine.recommend(
+      allPolls: store.allPolls,
+      user: authStore?.currentUser,
+    ).take(3).toList();
     final isAnon = authStore?.anonymousMode ?? false;
 
     return SafeArea(
@@ -95,6 +100,45 @@ class DashboardScreen extends StatelessWidget {
                             context,
                             store: store,
                             pollId: item.id,
+                            isAnonymousMode: isAnon,
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.auto_awesome_rounded,
+                        size: 20,
+                        color: PollivaColors.electricBlue,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        'Recommended For You',
+                        style: textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w800,
+                          color: PollivaColors.inkIndigo,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    height: 146,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      itemCount: recommended.length,
+                      separatorBuilder: (_, _) => const SizedBox(width: 12),
+                      itemBuilder: (context, index) {
+                        final rec = recommended[index];
+                        return _RecommendedMiniCard(
+                          recommended: rec,
+                          onTap: () => showLivePollResultsSheet(
+                            context,
+                            store: store,
+                            pollId: rec.poll.id,
                             isAnonymousMode: isAnon,
                           ),
                         );
@@ -307,6 +351,93 @@ class _PollivaHeader extends StatelessWidget {
           label: const Text('New Poll'),
         ),
       ],
+    );
+  }
+}
+
+class _RecommendedMiniCard extends StatelessWidget {
+  const _RecommendedMiniCard({
+    required this.recommended,
+    required this.onTap,
+  });
+
+  final RecommendedPoll recommended;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final poll = recommended.poll;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(18),
+      child: Ink(
+        width: 245,
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: PollivaColors.pureWhite,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: PollivaColors.borderViolet),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFDBEAFE),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    '${recommended.matchPercent}% Match',
+                    style: const TextStyle(
+                      color: PollivaColors.electricBlue,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                const Spacer(),
+                Text(
+                  poll.categoryLabel,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: PollivaColors.royalPurple,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Expanded(
+              child: Text(
+                poll.question,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: PollivaColors.inkIndigo,
+                  height: 1.3,
+                ),
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              recommended.reasons.take(2).join(' · '),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                color: PollivaColors.mutedSlate,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

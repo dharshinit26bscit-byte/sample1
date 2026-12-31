@@ -17,6 +17,8 @@ class PollivaUser {
     this.bio = 'Exploring live polls & community ideas.',
     this.avatarIndex = 0,
     this.interests = const ['Tech', 'Design', 'Product'],
+    this.favoriteCategories = const ['Design', 'Tech'],
+    this.preferredRegion = 'India',
     this.isVerified = true,
   });
 
@@ -29,6 +31,8 @@ class PollivaUser {
   final String bio;
   final int avatarIndex;
   final List<String> interests;
+  final List<String> favoriteCategories;
+  final String preferredRegion;
   final bool isVerified;
 
   String get handle {
@@ -48,6 +52,8 @@ class PollivaUser {
     String? bio,
     int? avatarIndex,
     List<String>? interests,
+    List<String>? favoriteCategories,
+    String? preferredRegion,
   }) {
     return PollivaUser(
       id: id,
@@ -59,6 +65,8 @@ class PollivaUser {
       bio: bio ?? this.bio,
       avatarIndex: avatarIndex ?? this.avatarIndex,
       interests: interests ?? this.interests,
+      favoriteCategories: favoriteCategories ?? this.favoriteCategories,
+      preferredRegion: preferredRegion ?? this.preferredRegion,
       isVerified: isVerified,
     );
   }
@@ -73,6 +81,8 @@ class PollivaUser {
         'bio': bio,
         'avatarIndex': avatarIndex,
         'interests': interests,
+        'favoriteCategories': favoriteCategories,
+        'preferredRegion': preferredRegion,
         'isVerified': isVerified,
       };
 
@@ -89,6 +99,11 @@ class PollivaUser {
                 ?.map((e) => e.toString())
                 .toList() ??
             const ['Tech', 'Design', 'Product'],
+        favoriteCategories: (json['favoriteCategories'] as List<dynamic>?)
+                ?.map((e) => e.toString())
+                .toList() ??
+            const ['Design', 'Tech'],
+        preferredRegion: json['preferredRegion'] as String? ?? 'India',
         isVerified: json['isVerified'] as bool? ?? true,
       );
 }
@@ -408,6 +423,28 @@ class AuthStore extends ChangeNotifier {
       updated.add(interest);
     }
     _currentUser = user.copyWith(interests: updated);
+    await _persist();
+    notifyListeners();
+  }
+
+  Future<void> toggleFavoriteCategory(String category) async {
+    final user = _currentUser;
+    if (user == null) return;
+    final updated = List<String>.from(user.favoriteCategories);
+    if (updated.contains(category)) {
+      updated.remove(category);
+    } else {
+      updated.add(category);
+    }
+    _currentUser = user.copyWith(favoriteCategories: updated);
+    await _persist();
+    notifyListeners();
+  }
+
+  Future<void> setPreferredRegion(String region) async {
+    final user = _currentUser;
+    if (user == null || user.preferredRegion == region) return;
+    _currentUser = user.copyWith(preferredRegion: region);
     await _persist();
     notifyListeners();
   }

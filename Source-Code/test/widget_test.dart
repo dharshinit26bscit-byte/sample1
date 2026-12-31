@@ -1,36 +1,50 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:rainwater_calculator/app.dart';
+import 'package:rainwater_calculator/providers/auth_store.dart';
 import 'package:rainwater_calculator/providers/poll_store.dart';
-import 'package:rainwater_calculator/screens/opinion_map_screen.dart';
-import 'package:rainwater_calculator/theme/app_theme.dart';
+import 'package:rainwater_calculator/services/poll_recommendation_engine.dart';
 
 void main() {
   testWidgets(
-      'Polliva Global Opinion Map lists geo-polls and shows marker details',
+      'Polliva recommends polls based on interests, votes, location, and favourites',
       (tester) async {
     final store = PollStore();
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.light,
-        home: OpinionMapScreen(
-          store: store,
-          showMapWidget: false,
-        ),
-      ),
+    const user = PollivaUser(
+      id: 'u1',
+      name: 'Dharshini',
+      email: 'dharshini@polliva.app',
+      phone: '',
+      provider: 'email',
+      interests: ['Campus'],
+      favoriteCategories: ['Campus'],
+      preferredRegion: 'India',
     );
 
-    expect(find.text('Global Opinion Map'), findsOneWidget);
-    expect(find.text('All Global'), findsOneWidget);
-    expect(find.text('Nearby (300 km)'), findsOneWidget);
-    expect(find.textContaining('Bengaluru Tech Hub'), findsOneWidget);
+    final recs = PollRecommendationEngine.recommend(
+      allPolls: store.allPolls,
+      user: user,
+    );
+    expect(recs.first.poll.id, 'p3');
+    expect(recs.first.reasons.join(', '), contains('Near India'));
 
-    await tester.tap(find.text('Nearby (300 km)'));
+    await tester.pumpWidget(const PollivaApp());
+    await tester.pump(const Duration(milliseconds: 2900));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Coimbatore Campus'), findsOneWidget);
 
-    await tester.tap(find.textContaining('Coimbatore Campus'));
+    final fields = find.byType(TextFormField);
+    await tester.enterText(fields.at(0), 'anyone@domain.com');
+    await tester.enterText(fields.at(1), 'Secure123');
+    await tester.tap(find.text('Continue & Verify OTP'));
     await tester.pumpAndSettle();
-    expect(find.text('Tap an option to vote'), findsOneWidget);
+
+    await tester.tap(find.text('Auto-fill'));
+    await tester.pump();
+    await tester.tap(find.text('Verify & Enter Polliva'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Recommended For You'), findsOneWidget);
+    expect(find.textContaining('% Match'), findsWidgets);
   });
 }

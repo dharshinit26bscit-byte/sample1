@@ -39,6 +39,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
     'Gaming',
   ];
 
+  static const List<String> _favoriteCategoryOptions = [
+    'Tech',
+    'Design',
+    'Campus',
+    'Product',
+    'Lifestyle',
+  ];
+
+  static const List<String> _regionOptions = [
+    'India',
+    'USA',
+    'UK',
+    'Japan',
+    'Global',
+  ];
+
   static const List<_AvatarPreset> _avatarPresets = [
     _AvatarPreset(
       icon: null,
@@ -554,6 +570,84 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 selectedColor: PollivaColors.royalPurple,
                 backgroundColor: PollivaColors.pureWhite,
                 checkmarkColor: PollivaColors.pureWhite,
+                side: BorderSide(
+                  color: selected
+                      ? PollivaColors.royalPurple
+                      : PollivaColors.borderViolet,
+                ),
+                labelStyle: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  color: selected
+                      ? PollivaColors.pureWhite
+                      : PollivaColors.inkIndigo,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20),
+                ),
+              );
+            }).toList(),
+          ),
+          const SizedBox(height: 20),
+          Text(
+            'Favourite Categories',
+            style: textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w800,
+              color: PollivaColors.inkIndigo,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: _favoriteCategoryOptions.map((cat) {
+              final selected = user.favoriteCategories.contains(cat);
+              return FilterChip(
+                selected: selected,
+                onSelected: (_) =>
+                    widget.authStore.toggleFavoriteCategory(cat),
+                label: Text(cat),
+                selectedColor: PollivaColors.electricBlue,
+                backgroundColor: PollivaColors.pureWhite,
+                checkmarkColor: PollivaColors.pureWhite,
+                side: BorderSide(
+                  color: selected
+                      ? PollivaColors.electricBlue
+                      : PollivaColors.borderViolet,
+                ),
+                labelStyle: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  color: selected
+                      ? PollivaColors.pureWhite
+                      : PollivaColors.inkIndigo,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20),
+                ),
+              );
+            }).toList(),
+          ),
+          const SizedBox(height: 20),
+          Text(
+            'Location Preference',
+            style: textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w800,
+              color: PollivaColors.inkIndigo,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: _regionOptions.map((region) {
+              final selected = user.preferredRegion == region;
+              return ChoiceChip(
+                selected: selected,
+                onSelected: (_) =>
+                    widget.authStore.setPreferredRegion(region),
+                label: Text(region),
+                showCheckmark: false,
+                selectedColor: PollivaColors.royalPurple,
+                backgroundColor: PollivaColors.pureWhite,
                 side: BorderSide(
                   color: selected
                       ? PollivaColors.royalPurple
