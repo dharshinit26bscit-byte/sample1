@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_maps_flutter/google_maps_flutter.dart';
 
 import '../models/poll.dart';
 import '../providers/auth_store.dart';
@@ -11,7 +10,8 @@ import '../widgets/live_poll_chart.dart';
 import '../widgets/poll_card.dart';
 import '../widgets/poll_discussion_sheet.dart';
 
-/// Global Opinion Map powered by Google Maps SDK and Firebase Firestore.
+/// Global Opinion Map with interactive colourful location markers and
+/// Firebase Firestore location indexing.
 class OpinionMapScreen extends StatefulWidget {
   const OpinionMapScreen({
     super.key,
@@ -29,28 +29,20 @@ class OpinionMapScreen extends StatefulWidget {
 }
 
 class _OpinionMapScreenState extends State<OpinionMapScreen> {
-  // Default reference coordinate (Coimbatore / South India hub) for nearby distance.
   static const double _userLat = 11.0168;
   static const double _userLng = 76.9558;
 
-  GoogleMapController? _mapController;
   bool _nearbyOnly = false;
   late bool _mapView = widget.showMapWidget;
 
-  @override
-  void dispose() {
-    _mapController?.dispose();
-    super.dispose();
-  }
-
-  double _markerHueFor(PollCategory category) {
+  Color _markerColorFor(PollCategory category) {
     return switch (category) {
-      PollCategory.design => BitmapDescriptor.hueViolet,
-      PollCategory.tech => BitmapDescriptor.hueBlue,
-      PollCategory.campus => BitmapDescriptor.hueAzure,
-      PollCategory.product => BitmapDescriptor.hueMagenta,
-      PollCategory.lifestyle => BitmapDescriptor.hueCyan,
-      PollCategory.all => BitmapDescriptor.hueViolet,
+      PollCategory.design => PollivaColors.royalPurple,
+      PollCategory.tech => PollivaColors.electricBlue,
+      PollCategory.campus => PollivaColors.vividViolet,
+      PollCategory.product => const Color(0xFF9333EA),
+      PollCategory.lifestyle => const Color(0xFF0EA5E9),
+      PollCategory.all => PollivaColors.royalPurple,
     };
   }
 
@@ -193,28 +185,6 @@ class _OpinionMapScreenState extends State<OpinionMapScreen> {
     final textTheme = Theme.of(context).textTheme;
     final geoPolls = _visibleGeoPolls();
 
-    final markers = geoPolls
-        .where((p) => p.location != null)
-        .map(
-          (poll) => Marker(
-            markerId: MarkerId(poll.id),
-            position: LatLng(
-              poll.location!.latitude,
-              poll.location!.longitude,
-            ),
-            icon: BitmapDescriptor.defaultMarkerWithHue(
-              _markerHueFor(poll.category),
-            ),
-            infoWindow: InfoWindow(
-              title: poll.location!.placeName,
-              snippet: '${poll.totalVotes} votes · ${poll.question}',
-              onTap: () => _openMarkerDetails(poll),
-            ),
-            onTap: () => _openMarkerDetails(poll),
-          ),
-        )
-        .toSet();
-
     return SafeArea(
       child: Column(
         children: [
@@ -250,7 +220,7 @@ class _OpinionMapScreenState extends State<OpinionMapScreen> {
                             ),
                           ),
                           Text(
-                            'Explore nearby & global polls powered by Google Maps + Firestore',
+                            'Tap any colourful marker to view poll details & results',
                             style: textTheme.bodySmall?.copyWith(
                               color: PollivaColors.mutedSlate,
                             ),
@@ -318,17 +288,43 @@ class _OpinionMapScreenState extends State<OpinionMapScreen> {
                         borderRadius: const BorderRadius.vertical(
                           top: Radius.circular(24),
                         ),
-                        child: GoogleMap(
-                          initialCameraPosition: const CameraPosition(
-                            target: LatLng(_userLat, _userLng),
-                            zoom: 3.5,
+                        child: Container(
+                          decoration: const BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: [
+                                Color(0xFFEDE9FE),
+                                Color(0xFFDBEAFE),
+                                Color(0xFFF5F3FF),
+                              ],
+                            ),
                           ),
-                          markers: markers,
-                          myLocationButtonEnabled: false,
-                          zoomControlsEnabled: false,
-                          onMapCreated: (controller) {
-                            _mapController = controller;
-                          },
+                          child: InteractiveViewer(
+                            minScale: 1.0,
+                            maxScale: 3.5,
+                            child: LayoutBuilder(
+                              builder: (context, constraints) {
+                                final w = constraints.maxWidth;
+                                final h = constraints.maxHeight;
+                                return Stack(
+                                  children: [
+                                    CustomPaint(
+                                      size: Size(w, h),
+                                      painter: _WorldMapGridPainter(),
+                                    ),
+                                    for (final poll in geoPolls)
+                                      if (poll.location != null)
+                                        _buildMapPin(
+                                          poll: poll,
+                                          width: w,
+                                          height: h,
+                                        ),
+                                  ],
+                                );
+                              },
+                            ),
+                          ),
                         ),
                       ),
                       Positioned(
@@ -346,20 +342,7 @@ class _OpinionMapScreenState extends State<OpinionMapScreen> {
                               final poll = geoPolls[index];
                               return _LocationPreviewPill(
                                 poll: poll,
-                                onTap: () {
-                                  if (poll.location != null) {
-                                    _mapController?.animateCamera(
-                                      CameraUpdate.newLatLngZoom(
-                                        LatLng(
-                                          poll.location!.latitude,
-                                          poll.location!.longitude,
-                                        ),
-                                        11,
-                                      ),
-                                    );
-                                  }
-                                  _openMarkerDetails(poll);
-                                },
+                                onTap: () => _openMarkerDetails(poll),
                               );
                             },
                           ),
@@ -389,7 +372,7 @@ class _OpinionMapScreenState extends State<OpinionMapScreen> {
                             width: 44,
                             height: 44,
                             decoration: BoxDecoration(
-                              gradient: PollivaColors.brandGradient,
+                              color: _markerColorFor(poll.category),
                               borderRadius: BorderRadius.circular(14),
                             ),
                             child: const Icon(
@@ -429,6 +412,121 @@ class _OpinionMapScreenState extends State<OpinionMapScreen> {
       ),
     );
   }
+
+  Widget _buildMapPin({
+    required Poll poll,
+    required double width,
+    required double height,
+  }) {
+    final loc = poll.location!;
+    final color = _markerColorFor(poll.category);
+    // Equirectangular projection into padded map canvas
+    final usableHeight = (height - 125).clamp(120.0, height);
+    final x = ((loc.longitude + 180.0) / 360.0) * (width - 70) + 20;
+    final y = ((90.0 - loc.latitude) / 180.0) * (usableHeight - 40) + 18;
+
+    return Positioned(
+      left: x.clamp(8.0, width - 90),
+      top: y.clamp(8.0, usableHeight - 40),
+      child: GestureDetector(
+        onTap: () => _openMarkerDetails(poll),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: BoxDecoration(
+                color: color,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: PollivaColors.pureWhite, width: 1.5),
+                boxShadow: [
+                  BoxShadow(
+                    color: color.withValues(alpha: 0.35),
+                    blurRadius: 8,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.location_on_rounded,
+                    color: PollivaColors.pureWhite,
+                    size: 13,
+                  ),
+                  const SizedBox(width: 3),
+                  Text(
+                    '${poll.totalVotes}',
+                    style: const TextStyle(
+                      color: PollivaColors.pureWhite,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 2),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              decoration: BoxDecoration(
+                color: PollivaColors.pureWhite.withValues(alpha: 0.9),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                loc.placeName.split(' ').first,
+                style: const TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                  color: PollivaColors.inkIndigo,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _WorldMapGridPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final gridPaint = Paint()
+      ..color = PollivaColors.royalPurple.withValues(alpha: 0.08)
+      ..strokeWidth = 1;
+
+    for (var i = 1; i < 6; i++) {
+      final y = size.height * (i / 6);
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), gridPaint);
+    }
+    for (var i = 1; i < 8; i++) {
+      final x = size.width * (i / 8);
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), gridPaint);
+    }
+
+    final landPaint = Paint()
+      ..color = PollivaColors.pureWhite.withValues(alpha: 0.55)
+      ..style = PaintingStyle.fill;
+
+    // Stylized regional continent silhouettes
+    canvas.drawOval(
+      Rect.fromLTWH(size.width * 0.12, size.height * 0.18, size.width * 0.22, size.height * 0.24),
+      landPaint,
+    );
+    canvas.drawOval(
+      Rect.fromLTWH(size.width * 0.42, size.height * 0.14, size.width * 0.20, size.height * 0.20),
+      landPaint,
+    );
+    canvas.drawOval(
+      Rect.fromLTWH(size.width * 0.60, size.height * 0.22, size.width * 0.28, size.height * 0.30),
+      landPaint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 class _LocationPreviewPill extends StatelessWidget {

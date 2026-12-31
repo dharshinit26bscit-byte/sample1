@@ -61,7 +61,7 @@ class _PollivaAppState extends State<PollivaApp> {
     super.dispose();
   }
 
-  Widget _buildBody() {
+  Widget _buildBody(BuildContext navContext) {
     if (_showingSplash) {
       return SplashScreen(
         key: const ValueKey('polliva_splash'),
@@ -105,12 +105,12 @@ class _PollivaAppState extends State<PollivaApp> {
         settingsStore: _settingsStore,
         onCreatePoll: () => setState(() => _selectedIndex = 3),
         onOpenVoiceAssistant: () => showVoiceAssistantSheet(
-          context,
+          navContext,
           settingsStore: _settingsStore,
           onNavigateTab: (idx) => setState(() => _selectedIndex = idx),
         ),
         onOpenNotifications: () {
-          Navigator.of(context).push(
+          Navigator.of(navContext).push(
             MaterialPageRoute<void>(
               builder: (_) => NotificationsScreen(
                 notificationStore: _notificationStore,
@@ -120,7 +120,7 @@ class _PollivaAppState extends State<PollivaApp> {
           );
         },
         onOpenDecisionBoard: () {
-          Navigator.of(context).push(
+          Navigator.of(navContext).push(
             MaterialPageRoute<void>(
               builder: (_) => DecisionBoardScreen(
                 boardStore: _decisionBoardStore,
@@ -161,7 +161,7 @@ class _PollivaAppState extends State<PollivaApp> {
         settingsStore: _settingsStore,
         adminStore: _adminStore,
         onOpenVoiceAssistant: () => showVoiceAssistantSheet(
-          context,
+          navContext,
           settingsStore: _settingsStore,
           onNavigateTab: (idx) => setState(() => _selectedIndex = idx),
         ),
@@ -246,11 +246,15 @@ class _PollivaAppState extends State<PollivaApp> {
               child: child ?? const SizedBox.shrink(),
             );
           },
-          home: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 450),
-            switchInCurve: Curves.easeOut,
-            switchOutCurve: Curves.easeIn,
-            child: _buildBody(),
+          home: Builder(
+            builder: (navContext) {
+              return AnimatedSwitcher(
+                duration: const Duration(milliseconds: 450),
+                switchInCurve: Curves.easeOut,
+                switchOutCurve: Curves.easeIn,
+                child: _buildBody(navContext),
+              );
+            },
           ),
         );
       },

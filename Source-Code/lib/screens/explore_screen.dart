@@ -162,7 +162,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
               crossAxisCount: 2,
               crossAxisSpacing: 12,
               mainAxisSpacing: 12,
-              childAspectRatio: 1.9,
+              mainAxisExtent: 76,
             ),
             itemBuilder: (context, index) {
               final category = categories[index];
@@ -214,17 +214,21 @@ class _ExploreScreenState extends State<ExploreScreen> {
                           children: [
                             Text(
                               category.label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
                                 fontWeight: FontWeight.w700,
                                 color: PollivaColors.inkIndigo,
-                                fontSize: 14,
+                                fontSize: 13.5,
                               ),
                             ),
                             Text(
                               '$count ${count == 1 ? 'poll' : 'polls'}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
                                 color: PollivaColors.mutedSlate,
-                                fontSize: 12,
+                                fontSize: 11.5,
                               ),
                             ),
                           ],

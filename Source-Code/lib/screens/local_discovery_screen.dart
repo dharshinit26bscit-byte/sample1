@@ -78,7 +78,7 @@ class _LocalDiscoveryScreenState extends State<LocalDiscoveryScreen> {
                   crossAxisCount: 2,
                   crossAxisSpacing: 12,
                   mainAxisSpacing: 12,
-                  childAspectRatio: 1.9,
+                  mainAxisExtent: 76,
                 ),
                 itemBuilder: (context, index) {
                   final scope = scopes[index];

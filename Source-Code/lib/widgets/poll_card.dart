@@ -112,6 +112,7 @@ class PollCard extends StatelessWidget {
     this.onOpenLiveCharts,
     this.onOpenDiscussion,
     this.onOpenIntegrity,
+    this.onToggleAnonymous,
     this.isAnonymousMode = false,
   });
 
@@ -121,6 +122,7 @@ class PollCard extends StatelessWidget {
   final VoidCallback? onOpenLiveCharts;
   final VoidCallback? onOpenDiscussion;
   final VoidCallback? onOpenIntegrity;
+  final VoidCallback? onToggleAnonymous;
   final bool isAnonymousMode;
 
   @override
@@ -247,7 +249,10 @@ class PollCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 10),
-            Row(
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 Container(
                   padding:
@@ -275,7 +280,6 @@ class PollCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                const SizedBox(width: 8),
                 if (isClosed)
                   const Text(
                     'Final results · Voting closed',
@@ -285,61 +289,77 @@ class PollCard extends StatelessWidget {
                       fontWeight: FontWeight.w600,
                     ),
                   )
-                else if (poll.votedAnonymously)
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 9,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFEFF6FF),
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: const Color(0xFFBFDBFE)),
-                    ),
-                    child: const Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.visibility_off_rounded,
-                          size: 13,
-                          color: PollivaColors.electricBlue,
+                else if (poll.allowAnonymous)
+                  InkWell(
+                    onTap: onToggleAnonymous,
+                    borderRadius: BorderRadius.circular(20),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 9,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: (poll.votedAnonymously || isAnonymousMode)
+                            ? const Color(0xFFEFF6FF)
+                            : PollivaColors.pureWhite,
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: (poll.votedAnonymously || isAnonymousMode)
+                              ? const Color(0xFFBFDBFE)
+                              : PollivaColors.borderViolet,
                         ),
-                        SizedBox(width: 4),
-                        Text(
-                          'Identity hidden',
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w700,
-                            color: PollivaColors.electricBlue,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            (poll.votedAnonymously || isAnonymousMode)
+                                ? Icons.visibility_off_rounded
+                                : Icons.visibility_outlined,
+                            size: 13,
+                            color: (poll.votedAnonymously || isAnonymousMode)
+                                ? PollivaColors.electricBlue
+                                : PollivaColors.mutedSlate,
                           ),
-                        ),
-                      ],
-                    ),
-                  )
-                else if (poll.allowAnonymous && isAnonymousMode)
-                  Text(
-                    'Anonymous mode ready',
-                    style: textTheme.bodySmall?.copyWith(
-                      color: PollivaColors.royalPurple,
-                      fontWeight: FontWeight.w600,
+                          const SizedBox(width: 4),
+                          Text(
+                            poll.votedAnonymously
+                                ? 'Identity hidden'
+                                : (isAnonymousMode
+                                    ? 'Anonymous ON'
+                                    : 'Anonymous'),
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              color: (poll.votedAnonymously || isAnonymousMode)
+                                  ? PollivaColors.electricBlue
+                                  : PollivaColors.mutedSlate,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   )
                 else if (poll.hasVoted)
                   Text(
-                    'Tap another option to switch',
+                    'Tap option to switch',
                     style: textTheme.bodySmall?.copyWith(
                       color: PollivaColors.mutedSlate,
                     ),
                   )
                 else
                   Text(
-                    'Tap an option to vote',
+                    'Tap option to vote',
                     style: textTheme.bodySmall?.copyWith(
                       color: PollivaColors.electricBlue,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-                const Spacer(),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Row(
+              children: [
                 if (onOpenDiscussion != null)
                   TextButton.icon(
                     onPressed: onOpenDiscussion,
@@ -369,6 +389,7 @@ class PollCard extends StatelessWidget {
                       style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
                     ),
                   ),
+                const Spacer(),
                 IconButton(
                   onPressed: onToggleBookmark,
                   tooltip: poll.isBookmarked ? 'Remove bookmark' : 'Save poll',

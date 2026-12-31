@@ -306,6 +306,26 @@ class PollStore extends ChangeNotifier {
     if (index == -1) return;
     final poll = _polls[index];
     _polls[index] = poll.copyWith(isBookmarked: !poll.isBookmarked);
+    _syncPolls();
+    notifyListeners();
+  }
+
+  /// Toggles anonymous mode on a specific poll's cast vote.
+  void togglePollAnonymous(String pollId) {
+    final index = _polls.indexWhere((p) => p.id == pollId);
+    if (index == -1) return;
+    final poll = _polls[index];
+    if (!poll.allowAnonymous) return;
+    final nextAnon = !poll.votedAnonymously;
+    var count = poll.anonymousVotesCount;
+    if (poll.hasVoted) {
+      count = nextAnon ? count + 1 : (count > 0 ? count - 1 : 0);
+    }
+    _polls[index] = poll.copyWith(
+      votedAnonymously: nextAnon,
+      anonymousVotesCount: count,
+    );
+    _syncPolls();
     notifyListeners();
   }
 

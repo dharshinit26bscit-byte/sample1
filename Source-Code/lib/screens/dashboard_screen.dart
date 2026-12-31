@@ -208,7 +208,11 @@ class DashboardScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 20),
-                  Row(
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    alignment: WrapAlignment.spaceBetween,
                     children: [
                       Text(
                         'Discover Polls',
@@ -217,64 +221,69 @@ class DashboardScreen extends StatelessWidget {
                           color: PollivaColors.inkIndigo,
                         ),
                       ),
-                      const Spacer(),
-                      ActionChip(
-                        onPressed: () {
-                          Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => ComparePollsScreen(store: store),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          ActionChip(
+                            onPressed: () {
+                              Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) =>
+                                      ComparePollsScreen(store: store),
+                                ),
+                              );
+                            },
+                            avatar: const Icon(
+                              Icons.compare_arrows_rounded,
+                              size: 16,
+                              color: PollivaColors.electricBlue,
                             ),
-                          );
-                        },
-                        avatar: const Icon(
-                          Icons.compare_arrows_rounded,
-                          size: 16,
-                          color: PollivaColors.electricBlue,
-                        ),
-                        label: const Text(
-                          'Compare',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: PollivaColors.electricBlue,
+                            label: const Text(
+                              'Compare',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: PollivaColors.electricBlue,
+                              ),
+                            ),
+                            backgroundColor: PollivaColors.pureWhite,
+                            side: const BorderSide(
+                              color: PollivaColors.borderViolet,
+                            ),
                           ),
-                        ),
-                        backgroundColor: PollivaColors.pureWhite,
-                        side: const BorderSide(
-                          color: PollivaColors.borderViolet,
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      ActionChip(
-                        onPressed: () =>
-                            store.setLiveUpdates(!store.liveUpdatesEnabled),
-                        avatar: Icon(
-                          store.liveUpdatesEnabled
-                              ? Icons.sensors_rounded
-                              : Icons.sensors_off_rounded,
-                          size: 16,
-                          color: store.liveUpdatesEnabled
-                              ? const Color(0xFF16A34A)
-                              : PollivaColors.mutedSlate,
-                        ),
-                        label: Text(
-                          store.liveUpdatesEnabled ? 'Live ON' : 'Live OFF',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: store.liveUpdatesEnabled
-                                ? const Color(0xFF15803D)
-                                : PollivaColors.mutedSlate,
+                          const SizedBox(width: 6),
+                          ActionChip(
+                            onPressed: () =>
+                                store.setLiveUpdates(!store.liveUpdatesEnabled),
+                            avatar: Icon(
+                              store.liveUpdatesEnabled
+                                  ? Icons.sensors_rounded
+                                  : Icons.sensors_off_rounded,
+                              size: 16,
+                              color: store.liveUpdatesEnabled
+                                  ? const Color(0xFF16A34A)
+                                  : PollivaColors.mutedSlate,
+                            ),
+                            label: Text(
+                              store.liveUpdatesEnabled ? 'Live ON' : 'Live OFF',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: store.liveUpdatesEnabled
+                                    ? const Color(0xFF15803D)
+                                    : PollivaColors.mutedSlate,
+                              ),
+                            ),
+                            backgroundColor: store.liveUpdatesEnabled
+                                ? const Color(0xFFDCFCE7)
+                                : PollivaColors.pureWhite,
+                            side: BorderSide(
+                              color: store.liveUpdatesEnabled
+                                  ? const Color(0xFF86EFAC)
+                                  : PollivaColors.borderViolet,
+                            ),
                           ),
-                        ),
-                        backgroundColor: store.liveUpdatesEnabled
-                            ? const Color(0xFFDCFCE7)
-                            : PollivaColors.pureWhite,
-                        side: BorderSide(
-                          color: store.liveUpdatesEnabled
-                              ? const Color(0xFF86EFAC)
-                              : PollivaColors.borderViolet,
-                        ),
+                        ],
                       ),
                     ],
                   ),
@@ -367,6 +376,8 @@ class DashboardScreen extends StatelessWidget {
                       store: store,
                       pollId: poll.id,
                     ),
+                    onToggleAnonymous: () =>
+                        store.togglePollAnonymous(poll.id),
                   );
                 },
               ),
@@ -401,11 +412,11 @@ class _PollivaHeader extends StatelessWidget {
     return Row(
       children: [
         Container(
-          width: 42,
-          height: 42,
+          width: 40,
+          height: 40,
           decoration: BoxDecoration(
             gradient: PollivaColors.brandGradient,
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(13),
             boxShadow: [
               BoxShadow(
                 color: PollivaColors.royalPurple.withValues(alpha: 0.28),
@@ -417,17 +428,19 @@ class _PollivaHeader extends StatelessWidget {
           child: const Icon(
             Icons.equalizer_rounded,
             color: PollivaColors.pureWhite,
-            size: 24,
+            size: 22,
           ),
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: 10),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 'Polliva',
-                style: textTheme.headlineSmall?.copyWith(
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: textTheme.titleLarge?.copyWith(
                   fontWeight: FontWeight.w800,
                   color: PollivaColors.inkIndigo,
                   letterSpacing: -0.4,
@@ -435,6 +448,8 @@ class _PollivaHeader extends StatelessWidget {
               ),
               Text(
                 tagline,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: textTheme.bodySmall?.copyWith(
                   color: PollivaColors.mutedSlate,
                   fontWeight: FontWeight.w500,
@@ -447,15 +462,22 @@ class _PollivaHeader extends StatelessWidget {
           IconButton(
             onPressed: onOpenVoiceAssistant,
             tooltip: 'Voice Assistant',
+            visualDensity: VisualDensity.compact,
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
             icon: const Icon(
               Icons.assistant_rounded,
               color: PollivaColors.royalPurple,
+              size: 22,
             ),
           ),
-        if (onOpenNotifications != null) ...[
+        if (onOpenNotifications != null)
           IconButton(
             onPressed: onOpenNotifications,
             tooltip: 'Notifications',
+            visualDensity: VisualDensity.compact,
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
             icon: Badge.count(
               count: unreadNotifications,
               isLabelVisible: unreadNotifications > 0,
@@ -463,23 +485,27 @@ class _PollivaHeader extends StatelessWidget {
               child: const Icon(
                 Icons.notifications_none_rounded,
                 color: PollivaColors.inkIndigo,
+                size: 22,
               ),
             ),
           ),
-          const SizedBox(width: 4),
-        ],
+        const SizedBox(width: 4),
         FilledButton.icon(
           onPressed: onCreatePoll,
           style: FilledButton.styleFrom(
             backgroundColor: PollivaColors.royalPurple,
             foregroundColor: PollivaColors.pureWhite,
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            minimumSize: const Size(0, 36),
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(12),
             ),
           ),
-          icon: const Icon(Icons.add_rounded, size: 18),
-          label: Text(newPollLabel),
+          icon: const Icon(Icons.add_rounded, size: 17),
+          label: Text(
+            newPollLabel == 'New Poll' ? 'New' : newPollLabel,
+            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+          ),
         ),
       ],
     );
