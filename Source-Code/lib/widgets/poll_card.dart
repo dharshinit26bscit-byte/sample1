@@ -418,8 +418,6 @@ class _AuthorAvatar extends StatelessWidget {
         ),
       ),
     );
-      },
-    );
   }
 }
 
@@ -579,8 +577,6 @@ class _PollOptionTile extends StatelessWidget {
           ),
         ),
       ),
-    );
-      },
     );
   }
 }

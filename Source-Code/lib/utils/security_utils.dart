@@ -20,7 +20,7 @@ abstract final class SecurityUtils {
 
   /// Hashes [password] with [salt] using iterated SHA-256 stretching.
   static String hashPassword(String password, String salt) {
-    var digest = utf8.encode('$salt:$password:polliva_v1');
+    List<int> digest = utf8.encode('$salt:$password:polliva_v1');
     for (var i = 0; i < 64; i++) {
       digest = _sha256(digest);
     }
