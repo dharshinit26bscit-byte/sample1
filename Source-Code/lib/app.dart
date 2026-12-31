@@ -114,6 +114,7 @@ class _PollivaAppState extends State<PollivaApp> {
       ProfileScreen(
         store: _store,
         authStore: _authStore,
+        boardStore: _decisionBoardStore,
       ),
     ];
 
@@ -177,7 +178,7 @@ class _PollivaAppState extends State<PollivaApp> {
       darkTheme: AppTheme.dark,
       themeMode: ThemeMode.light,
       home: AnimatedBuilder(
-        animation: Listenable.merge([_store, _authStore]),
+        animation: Listenable.merge([_store, _authStore, _decisionBoardStore]),
         builder: (context, _) {
           return AnimatedSwitcher(
             duration: const Duration(milliseconds: 450),

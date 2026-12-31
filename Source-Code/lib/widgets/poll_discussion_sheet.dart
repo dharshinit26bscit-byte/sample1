@@ -241,6 +241,11 @@ class _PollDiscussionSheetState extends State<_PollDiscussionSheet> {
                                   pollId: poll.id,
                                   commentId: id,
                                 ),
+                                onHelpful: (id) =>
+                                    widget.store.toggleCommentHelpful(
+                                  pollId: poll.id,
+                                  commentId: id,
+                                ),
                                 onReply: () {
                                   setState(() {
                                     _replyingToId = comment.id;
@@ -387,11 +392,13 @@ class _CommentThreadTile extends StatelessWidget {
   const _CommentThreadTile({
     required this.comment,
     required this.onLike,
+    required this.onHelpful,
     required this.onReply,
   });
 
   final PollComment comment;
   final ValueChanged<String> onLike;
+  final ValueChanged<String> onHelpful;
   final VoidCallback onReply;
 
   @override
@@ -402,6 +409,7 @@ class _CommentThreadTile extends StatelessWidget {
         _SingleCommentBubble(
           comment: comment,
           onLike: () => onLike(comment.id),
+          onHelpful: () => onHelpful(comment.id),
           onReply: onReply,
         ),
         if (comment.replies.isNotEmpty)
@@ -423,6 +431,7 @@ class _CommentThreadTile extends StatelessWidget {
                     _SingleCommentBubble(
                       comment: comment.replies[i],
                       onLike: () => onLike(comment.replies[i].id),
+                      onHelpful: () => onHelpful(comment.replies[i].id),
                       onReply: null,
                     ),
                     if (i < comment.replies.length - 1)
@@ -441,11 +450,13 @@ class _SingleCommentBubble extends StatelessWidget {
   const _SingleCommentBubble({
     required this.comment,
     required this.onLike,
+    required this.onHelpful,
     required this.onReply,
   });
 
   final PollComment comment;
   final VoidCallback onLike;
+  final VoidCallback onHelpful;
   final VoidCallback? onReply;
 
   @override
@@ -554,6 +565,40 @@ class _SingleCommentBubble extends StatelessWidget {
                           fontSize: 11.5,
                           fontWeight: FontWeight.w600,
                           color: PollivaColors.mutedSlate,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              InkWell(
+                onTap: onHelpful,
+                borderRadius: BorderRadius.circular(12),
+                child: Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        comment.isHelpful
+                            ? Icons.volunteer_activism_rounded
+                            : Icons.volunteer_activism_outlined,
+                        size: 15,
+                        color: comment.isHelpful
+                            ? PollivaColors.electricBlue
+                            : PollivaColors.mutedSlate,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        'Helpful (${comment.helpfulCount})',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          color: comment.isHelpful
+                              ? PollivaColors.electricBlue
+                              : PollivaColors.mutedSlate,
                         ),
                       ),
                     ],

@@ -282,6 +282,42 @@ class PollStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Marks or unmarks a comment/reply as helpful for Community Trust Score.
+  void toggleCommentHelpful({
+    required String pollId,
+    required String commentId,
+  }) {
+    final index = _polls.indexWhere((p) => p.id == pollId);
+    if (index == -1) return;
+
+    final poll = _polls[index];
+    final updatedComments = poll.comments.map((comment) {
+      if (comment.id == commentId) {
+        final marked = !comment.isHelpful;
+        return comment.copyWith(
+          isHelpful: marked,
+          helpfulCount: marked
+              ? comment.helpfulCount + 1
+              : mathMaxZero(comment.helpfulCount - 1),
+        );
+      }
+      final updatedReplies = comment.replies.map((reply) {
+        if (reply.id != commentId) return reply;
+        final marked = !reply.isHelpful;
+        return reply.copyWith(
+          isHelpful: marked,
+          helpfulCount: marked
+              ? reply.helpfulCount + 1
+              : mathMaxZero(reply.helpfulCount - 1),
+        );
+      }).toList();
+      return comment.copyWith(replies: updatedReplies);
+    }).toList();
+
+    _polls[index] = poll.copyWith(comments: updatedComments);
+    notifyListeners();
+  }
+
   static int mathMaxZero(int value) => value < 0 ? 0 : value;
 
   List<Poll> get geoPolls =>

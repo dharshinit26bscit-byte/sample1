@@ -97,6 +97,8 @@ class PollComment {
     this.sharedOptionLabel,
     this.likes = 0,
     this.isLiked = false,
+    this.helpfulCount = 0,
+    this.isHelpful = false,
     this.replies = const [],
   });
 
@@ -108,11 +110,15 @@ class PollComment {
   final String? sharedOptionLabel;
   final int likes;
   final bool isLiked;
+  final int helpfulCount;
+  final bool isHelpful;
   final List<PollComment> replies;
 
   PollComment copyWith({
     int? likes,
     bool? isLiked,
+    int? helpfulCount,
+    bool? isHelpful,
     List<PollComment>? replies,
   }) {
     return PollComment(
@@ -124,6 +130,8 @@ class PollComment {
       sharedOptionLabel: sharedOptionLabel,
       likes: likes ?? this.likes,
       isLiked: isLiked ?? this.isLiked,
+      helpfulCount: helpfulCount ?? this.helpfulCount,
+      isHelpful: isHelpful ?? this.isHelpful,
       replies: replies ?? this.replies,
     );
   }

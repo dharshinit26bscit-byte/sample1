@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../models/poll.dart';
 import '../providers/auth_store.dart';
+import '../providers/decision_board_store.dart';
 import '../providers/poll_store.dart';
+import '../services/trust_score_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/poll_card.dart';
 import '../widgets/poll_discussion_sheet.dart';
@@ -16,10 +18,12 @@ class ProfileScreen extends StatefulWidget {
     super.key,
     required this.store,
     required this.authStore,
+    this.boardStore,
   });
 
   final PollStore store;
   final AuthStore authStore;
+  final DecisionBoardStore? boardStore;
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -239,6 +243,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final score =
         25 + (voted.length * 15) + (created.length * 40) + (saved.length * 10);
     final tierInfo = _tierForScore(score);
+    final trustReport = TrustScoreService.evaluate(
+      user: user,
+      allPolls: widget.store.allPolls,
+      decisions: widget.boardStore?.filteredDecisions ?? const [],
+    );
 
     final achievements = <_Achievement>[
       _Achievement(
@@ -515,6 +524,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ],
             ),
           ),
+          const SizedBox(height: 16),
+          _CommunityTrustCard(report: trustReport),
           const SizedBox(height: 16),
           Card(
             child: SwitchListTile.adaptive(
@@ -871,6 +882,196 @@ class _ProfileScreenState extends State<ProfileScreen> {
       tierName: 'Community Catalyst',
       progress: 1.0,
       nextTierHint: 'Top community tier unlocked!',
+    );
+  }
+}
+
+class _CommunityTrustCard extends StatelessWidget {
+  const _CommunityTrustCard({required this.report});
+
+  final TrustScoreReport report;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: PollivaColors.softViolet,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(
+                    Icons.verified_user_outlined,
+                    size: 20,
+                    color: PollivaColors.royalPurple,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Community Trust Score',
+                        style: TextStyle(
+                          fontSize: 15.5,
+                          fontWeight: FontWeight.w800,
+                          color: PollivaColors.inkIndigo,
+                        ),
+                      ),
+                      Text(
+                        'Rewards genuine participation, respectful discussion & help',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          color: PollivaColors.mutedSlate,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  decoration: BoxDecoration(
+                    gradient: PollivaColors.brandGradient,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    '${report.totalScore}/100',
+                    style: const TextStyle(
+                      color: PollivaColors.pureWhite,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            _TrustPillarRow(
+              label: 'Genuine Participation',
+              score: report.participationScore,
+              maxScore: 40,
+              color: PollivaColors.royalPurple,
+            ),
+            const SizedBox(height: 10),
+            _TrustPillarRow(
+              label: 'Respectful Discussion',
+              score: report.discussionScore,
+              maxScore: 30,
+              color: PollivaColors.electricBlue,
+            ),
+            const SizedBox(height: 10),
+            _TrustPillarRow(
+              label: 'Helpful Contributions',
+              score: report.helpfulnessScore,
+              maxScore: 30,
+              color: PollivaColors.vividViolet,
+            ),
+            const SizedBox(height: 14),
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFDBEAFE),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Text(
+                    report.trustTier,
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w800,
+                      color: PollivaColors.electricBlue,
+                    ),
+                  ),
+                ),
+                for (final perk in report.perks)
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: PollivaColors.mistViolet,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Text(
+                      perk,
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        color: PollivaColors.royalPurple,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _TrustPillarRow extends StatelessWidget {
+  const _TrustPillarRow({
+    required this.label,
+    required this.score,
+    required this.maxScore,
+    required this.color,
+  });
+
+  final String label;
+  final int score;
+  final int maxScore;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Text(
+              label,
+              style: const TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+                color: PollivaColors.inkIndigo,
+              ),
+            ),
+            const Spacer(),
+            Text(
+              '$score / $maxScore',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w800,
+                color: color,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 5),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(99),
+          child: LinearProgressIndicator(
+            value: (score / maxScore).clamp(0.0, 1.0),
+            minHeight: 7,
+            backgroundColor: PollivaColors.softViolet,
+            valueColor: AlwaysStoppedAnimation<Color>(color),
+          ),
+        ),
+      ],
     );
   }
 }
