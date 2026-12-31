@@ -85,6 +85,7 @@ class _PollivaAppState extends State<PollivaApp> {
       ExploreScreen(store: _store),
       CreatePollScreen(
         store: _store,
+        authStore: _authStore,
         onPublished: () => setState(() => _selectedIndex = 0),
       ),
       ProfileScreen(

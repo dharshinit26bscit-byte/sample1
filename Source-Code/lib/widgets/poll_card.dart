@@ -3,7 +3,103 @@ import 'package:flutter/material.dart';
 import '../models/poll.dart';
 import '../theme/app_theme.dart';
 
-/// Interactive card displaying a single [Poll] with animated vote bars.
+/// Renders an option's image thumbnail (supports curated `preset:` cards and network URLs).
+class OptionImageThumbnail extends StatelessWidget {
+  const OptionImageThumbnail({
+    super.key,
+    required this.imageUrl,
+    this.size = 42,
+  });
+
+  final String imageUrl;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    if (imageUrl.startsWith('preset:')) {
+      final preset = _presetFor(imageUrl.substring('preset:'.length));
+      return Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: preset.colors,
+          ),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Icon(
+          preset.icon,
+          color: PollivaColors.pureWhite,
+          size: size * 0.52,
+        ),
+      );
+    }
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(10),
+      child: Image.network(
+        imageUrl,
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => Container(
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            color: PollivaColors.softViolet,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: const Icon(
+            Icons.image_outlined,
+            color: PollivaColors.royalPurple,
+            size: 20,
+          ),
+        ),
+      ),
+    );
+  }
+
+  static _VisualPreset _presetFor(String key) {
+    return switch (key) {
+      'violet' => const _VisualPreset(
+          icon: Icons.palette_rounded,
+          colors: [PollivaColors.royalPurple, PollivaColors.vividViolet],
+        ),
+      'blue' => const _VisualPreset(
+          icon: Icons.water_drop_rounded,
+          colors: [PollivaColors.electricBlue, PollivaColors.skyBlue],
+        ),
+      'qr' => const _VisualPreset(
+          icon: Icons.qr_code_2_rounded,
+          colors: [PollivaColors.deepViolet, PollivaColors.electricBlue],
+        ),
+      'rocket' => const _VisualPreset(
+          icon: Icons.rocket_launch_rounded,
+          colors: [PollivaColors.vividViolet, PollivaColors.electricBlue],
+        ),
+      'code' => const _VisualPreset(
+          icon: Icons.code_rounded,
+          colors: [Color(0xFF4F46E5), PollivaColors.royalPurple],
+        ),
+      _ => const _VisualPreset(
+          icon: Icons.auto_awesome_rounded,
+          colors: [PollivaColors.royalPurple, PollivaColors.electricBlue],
+        ),
+    };
+  }
+}
+
+class _VisualPreset {
+  const _VisualPreset({required this.icon, required this.colors});
+
+  final IconData icon;
+  final List<Color> colors;
+}
+
+/// Interactive card displaying a single [Poll] with description, deadline,
+/// option images, and animated vote bars.
 class PollCard extends StatelessWidget {
   const PollCard({
     super.key,
@@ -42,7 +138,7 @@ class PollCard extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        '${poll.authorHandle} · ${poll.timeRemaining}',
+                        '${poll.authorHandle} · ${poll.deadlineLabel}',
                         style: textTheme.bodySmall?.copyWith(
                           color: PollivaColors.mutedSlate,
                         ),
@@ -50,7 +146,12 @@ class PollCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                _CategoryBadge(category: poll.category),
+                _CategoryBadge(
+                  label: poll.categoryLabel,
+                  icon: poll.customCategory != null
+                      ? Icons.label_outline_rounded
+                      : poll.category.icon,
+                ),
               ],
             ),
             const SizedBox(height: 14),
@@ -62,6 +163,16 @@ class PollCard extends StatelessWidget {
                 height: 1.35,
               ),
             ),
+            if (poll.description.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Text(
+                poll.description,
+                style: textTheme.bodySmall?.copyWith(
+                  color: PollivaColors.mutedSlate,
+                  height: 1.4,
+                ),
+              ),
+            ],
             const SizedBox(height: 14),
             for (final option in poll.options) ...[
               _PollOptionTile(
@@ -77,7 +188,8 @@ class PollCard extends StatelessWidget {
             Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                   decoration: BoxDecoration(
                     color: PollivaColors.mistViolet,
                     borderRadius: BorderRadius.circular(20),
@@ -169,9 +281,10 @@ class _AuthorAvatar extends StatelessWidget {
 }
 
 class _CategoryBadge extends StatelessWidget {
-  const _CategoryBadge({required this.category});
+  const _CategoryBadge({required this.label, required this.icon});
 
-  final PollCategory category;
+  final String label;
+  final IconData icon;
 
   @override
   Widget build(BuildContext context) {
@@ -184,10 +297,10 @@ class _CategoryBadge extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(category.icon, size: 13, color: PollivaColors.royalPurple),
+          Icon(icon, size: 13, color: PollivaColors.royalPurple),
           const SizedBox(width: 4),
           Text(
-            category.label,
+            label,
             style: const TextStyle(
               fontSize: 11.5,
               fontWeight: FontWeight.w700,
@@ -226,9 +339,8 @@ class _PollOptionTile extends StatelessWidget {
         borderRadius: BorderRadius.circular(14),
         child: Ink(
           decoration: BoxDecoration(
-            color: isSelected
-                ? PollivaColors.mistViolet
-                : PollivaColors.iceWhite,
+            color:
+                isSelected ? PollivaColors.mistViolet : PollivaColors.iceWhite,
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
               color: isSelected
@@ -255,13 +367,16 @@ class _PollOptionTile extends StatelessWidget {
                             gradient: isSelected
                                 ? LinearGradient(
                                     colors: [
-                                      PollivaColors.royalPurple.withValues(alpha: 0.22),
-                                      PollivaColors.electricBlue.withValues(alpha: 0.18),
+                                      PollivaColors.royalPurple
+                                          .withValues(alpha: 0.22),
+                                      PollivaColors.electricBlue
+                                          .withValues(alpha: 0.18),
                                     ],
                                   )
                                 : LinearGradient(
                                     colors: [
-                                      PollivaColors.softViolet.withValues(alpha: 0.9),
+                                      PollivaColors.softViolet
+                                          .withValues(alpha: 0.9),
                                       PollivaColors.mistViolet,
                                     ],
                                   ),
@@ -271,7 +386,8 @@ class _PollOptionTile extends StatelessWidget {
                     ),
                   ),
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                   child: Row(
                     children: [
                       Icon(
@@ -283,6 +399,14 @@ class _PollOptionTile extends StatelessWidget {
                             ? PollivaColors.royalPurple
                             : PollivaColors.mutedSlate,
                       ),
+                      if (option.imageUrl != null &&
+                          option.imageUrl!.trim().isNotEmpty) ...[
+                        const SizedBox(width: 10),
+                        OptionImageThumbnail(
+                          imageUrl: option.imageUrl!,
+                          size: 36,
+                        ),
+                      ],
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(

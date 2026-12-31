@@ -15,27 +15,42 @@ enum PollCategory {
   final IconData icon;
 }
 
+/// Draft input for creating a poll option with an optional image.
+class PollOptionDraft {
+  const PollOptionDraft({
+    required this.label,
+    this.imageUrl,
+  });
+
+  final String label;
+  final String? imageUrl;
+}
+
 /// A single selectable choice inside a [Poll].
 class PollOption {
   const PollOption({
     required this.id,
     required this.label,
     required this.votes,
+    this.imageUrl,
   });
 
   final String id;
   final String label;
   final int votes;
+  final String? imageUrl;
 
   PollOption copyWith({
     String? id,
     String? label,
     int? votes,
+    String? imageUrl,
   }) {
     return PollOption(
       id: id ?? this.id,
       label: label ?? this.label,
       votes: votes ?? this.votes,
+      imageUrl: imageUrl ?? this.imageUrl,
     );
   }
 }
@@ -45,10 +60,13 @@ class Poll {
   const Poll({
     required this.id,
     required this.question,
+    this.description = '',
     required this.authorName,
     required this.authorHandle,
     required this.category,
+    this.customCategory,
     required this.timeRemaining,
+    this.deadline,
     required this.options,
     this.selectedOptionId,
     this.isBookmarked = false,
@@ -58,15 +76,33 @@ class Poll {
 
   final String id;
   final String question;
+  final String description;
   final String authorName;
   final String authorHandle;
   final PollCategory category;
+  final String? customCategory;
   final String timeRemaining;
+  final DateTime? deadline;
   final List<PollOption> options;
   final String? selectedOptionId;
   final bool isBookmarked;
   final bool isFeatured;
   final bool createdByMe;
+
+  String get categoryLabel =>
+      (customCategory != null && customCategory!.trim().isNotEmpty)
+          ? customCategory!.trim()
+          : category.label;
+
+  String get deadlineLabel {
+    if (deadline == null) return timeRemaining;
+    final diff = deadline!.difference(DateTime.now());
+    if (diff.isNegative) return 'Closed';
+    if (diff.inDays >= 1) return '${diff.inDays}d left';
+    if (diff.inHours >= 1) return '${diff.inHours}h left';
+    final mins = diff.inMinutes.clamp(1, 59);
+    return '${mins}m left';
+  }
 
   int get totalVotes => options.fold<int>(0, (sum, item) => sum + item.votes);
 
@@ -80,10 +116,13 @@ class Poll {
   Poll copyWith({
     String? id,
     String? question,
+    String? description,
     String? authorName,
     String? authorHandle,
     PollCategory? category,
+    String? customCategory,
     String? timeRemaining,
+    DateTime? deadline,
     List<PollOption>? options,
     String? selectedOptionId,
     bool clearSelectedOption = false,
@@ -94,10 +133,13 @@ class Poll {
     return Poll(
       id: id ?? this.id,
       question: question ?? this.question,
+      description: description ?? this.description,
       authorName: authorName ?? this.authorName,
       authorHandle: authorHandle ?? this.authorHandle,
       category: category ?? this.category,
+      customCategory: customCategory ?? this.customCategory,
       timeRemaining: timeRemaining ?? this.timeRemaining,
+      deadline: deadline ?? this.deadline,
       options: options ?? this.options,
       selectedOptionId:
           clearSelectedOption ? null : (selectedOptionId ?? this.selectedOptionId),

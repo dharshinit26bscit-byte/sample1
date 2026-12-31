@@ -1,18 +1,30 @@
 import 'package:flutter/material.dart';
 
 import '../models/poll.dart';
+import '../providers/auth_store.dart';
 import '../providers/poll_store.dart';
 import '../theme/app_theme.dart';
+import '../widgets/poll_card.dart';
 
-/// Screen for creating and publishing a new Polliva poll.
+class _OptionInputItem {
+  _OptionInputItem() : controller = TextEditingController();
+
+  final TextEditingController controller;
+  String? imageUrl;
+}
+
+/// Screen for creating polls with question, description, multiple option images,
+/// custom poll categories, and deadlines.
 class CreatePollScreen extends StatefulWidget {
   const CreatePollScreen({
     super.key,
     required this.store,
+    this.authStore,
     required this.onPublished,
   });
 
   final PollStore store;
+  final AuthStore? authStore;
   final VoidCallback onPublished;
 
   @override
@@ -22,65 +34,259 @@ class CreatePollScreen extends StatefulWidget {
 class _CreatePollScreenState extends State<CreatePollScreen> {
   final _formKey = GlobalKey<FormState>();
   final _questionController = TextEditingController();
-  final List<TextEditingController> _optionControllers = [
-    TextEditingController(),
-    TextEditingController(),
+  final _descriptionController = TextEditingController();
+  final _customCategoryController = TextEditingController();
+  final List<_OptionInputItem> _options = [
+    _OptionInputItem(),
+    _OptionInputItem(),
   ];
 
   PollCategory _selectedCategory = PollCategory.tech;
-  String _selectedDuration = '24h';
+  bool _useCustomCategory = false;
+  DateTime _deadline = DateTime.now().add(const Duration(hours: 24));
+  String _selectedPresetDuration = '24h';
 
-  static const List<String> _durations = ['12h', '24h', '3d', '7d'];
+  static const Map<String, Duration> _durationPresets = {
+    '6h': Duration(hours: 6),
+    '24h': Duration(hours: 24),
+    '3d': Duration(days: 3),
+    '7d': Duration(days: 7),
+  };
+
+  static const List<({String key, String label})> _imagePresets = [
+    (key: 'preset:violet', label: 'Violet UI'),
+    (key: 'preset:blue', label: 'Royal Blue'),
+    (key: 'preset:qr', label: 'QR Code'),
+    (key: 'preset:rocket', label: 'Launch'),
+    (key: 'preset:code', label: 'Code'),
+    (key: 'preset:spark', label: 'Spark'),
+  ];
 
   @override
   void dispose() {
     _questionController.dispose();
-    for (final controller in _optionControllers) {
-      controller.dispose();
+    _descriptionController.dispose();
+    _customCategoryController.dispose();
+    for (final item in _options) {
+      item.controller.dispose();
     }
     super.dispose();
   }
 
   void _addOption() {
-    if (_optionControllers.length >= 5) return;
-    setState(() {
-      _optionControllers.add(TextEditingController());
-    });
+    if (_options.length >= 6) return;
+    setState(() => _options.add(_OptionInputItem()));
   }
 
   void _removeOption(int index) {
-    if (_optionControllers.length <= 2) return;
+    if (_options.length <= 2) return;
     setState(() {
-      final removed = _optionControllers.removeAt(index);
-      removed.dispose();
+      final removed = _options.removeAt(index);
+      removed.controller.dispose();
     });
+  }
+
+  Future<void> _pickOptionImage(int index) async {
+    final urlController = TextEditingController(
+      text: (_options[index].imageUrl?.startsWith('preset:') ?? true)
+          ? ''
+          : _options[index].imageUrl ?? '',
+    );
+
+    final selected = await showModalBottomSheet<String?>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: PollivaColors.pureWhite,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (sheetContext) {
+        return Padding(
+          padding: EdgeInsets.fromLTRB(
+            20,
+            20,
+            20,
+            MediaQuery.of(sheetContext).viewInsets.bottom + 24,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Option ${index + 1} Image',
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                  color: PollivaColors.inkIndigo,
+                ),
+              ),
+              const SizedBox(height: 6),
+              const Text(
+                'Pick a Polliva visual badge or paste any image URL.',
+                style: TextStyle(fontSize: 13, color: PollivaColors.mutedSlate),
+              ),
+              const SizedBox(height: 14),
+              Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                children: _imagePresets.map((preset) {
+                  return InkWell(
+                    onTap: () => Navigator.pop(sheetContext, preset.key),
+                    borderRadius: BorderRadius.circular(14),
+                    child: Container(
+                      width: 96,
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: PollivaColors.iceWhite,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: PollivaColors.borderViolet),
+                      ),
+                      child: Column(
+                        children: [
+                          OptionImageThumbnail(imageUrl: preset.key, size: 42),
+                          const SizedBox(height: 6),
+                          Text(
+                            preset.label,
+                            style: const TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                              color: PollivaColors.inkIndigo,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: urlController,
+                keyboardType: TextInputType.url,
+                decoration: InputDecoration(
+                  labelText: 'Or paste image URL',
+                  hintText: 'https://example.com/image.png',
+                  suffixIcon: IconButton(
+                    icon: const Icon(
+                      Icons.check_circle_rounded,
+                      color: PollivaColors.royalPurple,
+                    ),
+                    onPressed: () {
+                      final url = urlController.text.trim();
+                      if (url.isNotEmpty) {
+                        Navigator.pop(sheetContext, url);
+                      }
+                    },
+                  ),
+                ),
+              ),
+              if (_options[index].imageUrl != null) ...[
+                const SizedBox(height: 10),
+                TextButton.icon(
+                  onPressed: () => Navigator.pop(sheetContext, ''),
+                  icon: const Icon(Icons.delete_outline_rounded),
+                  label: const Text('Remove current image'),
+                ),
+              ],
+            ],
+          ),
+        );
+      },
+    );
+
+    urlController.dispose();
+    if (selected != null && mounted) {
+      setState(() {
+        _options[index].imageUrl = selected.isEmpty ? null : selected;
+      });
+    }
+  }
+
+  Future<void> _pickCustomDeadline() async {
+    final now = DateTime.now();
+    final pickedDate = await showDatePicker(
+      context: context,
+      initialDate: _deadline.isAfter(now) ? _deadline : now.add(const Duration(days: 1)),
+      firstDate: now,
+      lastDate: now.add(const Duration(days: 90)),
+    );
+    if (pickedDate == null || !mounted) return;
+
+    final pickedTime = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(_deadline),
+    );
+    if (pickedTime == null || !mounted) return;
+
+    final combined = DateTime(
+      pickedDate.year,
+      pickedDate.month,
+      pickedDate.day,
+      pickedTime.hour,
+      pickedTime.minute,
+    );
+
+    setState(() {
+      _deadline = combined.isAfter(now)
+          ? combined
+          : now.add(const Duration(hours: 1));
+      _selectedPresetDuration = 'custom';
+    });
+  }
+
+  String _formatDeadline(DateTime dt) {
+    final hour12 = dt.hour % 12 == 0 ? 12 : dt.hour % 12;
+    final minute = dt.minute.toString().padLeft(2, '0');
+    final period = dt.hour >= 12 ? 'PM' : 'AM';
+    return '${dt.day}/${dt.month}/${dt.year} · $hour12:$minute $period';
   }
 
   void _publish() {
     if (!_formKey.currentState!.validate()) return;
 
-    final options = _optionControllers
-        .map((c) => c.text.trim())
-        .where((text) => text.isNotEmpty)
+    if (_useCustomCategory && _customCategoryController.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please enter a custom category name.')),
+      );
+      return;
+    }
+
+    final drafts = _options
+        .where((item) => item.controller.text.trim().isNotEmpty)
+        .map(
+          (item) => PollOptionDraft(
+            label: item.controller.text.trim(),
+            imageUrl: item.imageUrl,
+          ),
+        )
         .toList();
 
-    if (options.length < 2) {
+    if (drafts.length < 2) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Please enter at least 2 poll options.')),
       );
       return;
     }
 
+    final user = widget.authStore?.currentUser;
     widget.store.createPoll(
       question: _questionController.text.trim(),
+      description: _descriptionController.text.trim(),
       category: _selectedCategory,
-      optionLabels: options,
-      durationLabel: _selectedDuration,
+      customCategory:
+          _useCustomCategory ? _customCategoryController.text.trim() : null,
+      optionDrafts: drafts,
+      deadline: _deadline,
+      authorName: user?.name ?? 'You',
+      authorHandle: user?.handle ?? '@you',
     );
 
     _questionController.clear();
-    for (final controller in _optionControllers) {
-      controller.clear();
+    _descriptionController.clear();
+    _customCategoryController.clear();
+    for (final item in _options) {
+      item.controller.clear();
+      item.imageUrl = null;
     }
 
     ScaffoldMessenger.of(context).showSnackBar(
@@ -95,9 +301,8 @@ class _CreatePollScreenState extends State<CreatePollScreen> {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final categories = PollCategory.values
-        .where((c) => c != PollCategory.all)
-        .toList();
+    final categories =
+        PollCategory.values.where((c) => c != PollCategory.all).toList();
 
     return SafeArea(
       child: Form(
@@ -114,7 +319,7 @@ class _CreatePollScreenState extends State<CreatePollScreen> {
             ),
             const SizedBox(height: 4),
             Text(
-              'Ask a clear question and get instant community votes.',
+              'Add a question, description, option images, deadline, and category.',
               style: textTheme.bodyMedium?.copyWith(
                 color: PollivaColors.mutedSlate,
               ),
@@ -136,8 +341,7 @@ class _CreatePollScreenState extends State<CreatePollScreen> {
                     const SizedBox(height: 10),
                     TextFormField(
                       controller: _questionController,
-                      maxLines: 3,
-                      minLines: 2,
+                      maxLines: 2,
                       textCapitalization: TextCapitalization.sentences,
                       decoration: const InputDecoration(
                         hintText: 'e.g. Which design system works best for mobile?',
@@ -149,32 +353,62 @@ class _CreatePollScreenState extends State<CreatePollScreen> {
                         return null;
                       },
                     ),
+                    const SizedBox(height: 16),
+                    Text(
+                      'Description (optional)',
+                      style: textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: PollivaColors.inkIndigo,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    TextFormField(
+                      controller: _descriptionController,
+                      maxLines: 3,
+                      minLines: 2,
+                      textCapitalization: TextCapitalization.sentences,
+                      decoration: const InputDecoration(
+                        hintText:
+                            'Add context, criteria, or background for voters...',
+                      ),
+                    ),
                     const SizedBox(height: 20),
                     Row(
                       children: [
                         Text(
-                          'Options',
+                          'Options & Images',
                           style: textTheme.titleSmall?.copyWith(
                             fontWeight: FontWeight.w700,
                             color: PollivaColors.inkIndigo,
                           ),
                         ),
                         const Spacer(),
-                        if (_optionControllers.length < 5)
+                        if (_options.length < 6)
                           TextButton.icon(
                             onPressed: _addOption,
-                            icon: const Icon(Icons.add_circle_outline_rounded, size: 18),
+                            icon: const Icon(
+                              Icons.add_circle_outline_rounded,
+                              size: 18,
+                            ),
                             label: const Text('Add option'),
                           ),
                       ],
                     ),
                     const SizedBox(height: 8),
-                    for (var i = 0; i < _optionControllers.length; i++) ...[
+                    for (var i = 0; i < _options.length; i++) ...[
                       Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
+                          if (_options[i].imageUrl != null) ...[
+                            OptionImageThumbnail(
+                              imageUrl: _options[i].imageUrl!,
+                              size: 44,
+                            ),
+                            const SizedBox(width: 8),
+                          ],
                           Expanded(
                             child: TextFormField(
-                              controller: _optionControllers[i],
+                              controller: _options[i].controller,
                               textCapitalization: TextCapitalization.sentences,
                               decoration: InputDecoration(
                                 hintText: 'Option ${i + 1}',
@@ -192,8 +426,20 @@ class _CreatePollScreenState extends State<CreatePollScreen> {
                               },
                             ),
                           ),
-                          if (_optionControllers.length > 2) ...[
-                            const SizedBox(width: 6),
+                          const SizedBox(width: 4),
+                          IconButton(
+                            onPressed: () => _pickOptionImage(i),
+                            tooltip: 'Attach option image',
+                            icon: Icon(
+                              _options[i].imageUrl != null
+                                  ? Icons.image_rounded
+                                  : Icons.add_photo_alternate_outlined,
+                              color: _options[i].imageUrl != null
+                                  ? PollivaColors.electricBlue
+                                  : PollivaColors.royalPurple,
+                            ),
+                          ),
+                          if (_options.length > 2)
                             IconButton(
                               onPressed: () => _removeOption(i),
                               icon: const Icon(
@@ -201,7 +447,6 @@ class _CreatePollScreenState extends State<CreatePollScreen> {
                                 color: PollivaColors.mutedSlate,
                               ),
                             ),
-                          ],
                         ],
                       ),
                       const SizedBox(height: 10),
@@ -228,27 +473,70 @@ class _CreatePollScreenState extends State<CreatePollScreen> {
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,
-                      children: categories.map((category) {
-                        final isSelected = _selectedCategory == category;
-                        return ChoiceChip(
-                          selected: isSelected,
-                          onSelected: (_) => setState(() => _selectedCategory = category),
-                          label: Text(category.label),
+                      children: [
+                        ...categories.map((category) {
+                          final isSelected =
+                              !_useCustomCategory && _selectedCategory == category;
+                          return ChoiceChip(
+                            selected: isSelected,
+                            onSelected: (_) => setState(() {
+                              _useCustomCategory = false;
+                              _selectedCategory = category;
+                            }),
+                            label: Text(category.label),
+                            showCheckmark: false,
+                            selectedColor: PollivaColors.royalPurple,
+                            backgroundColor: PollivaColors.mistViolet,
+                            labelStyle: TextStyle(
+                              fontWeight: FontWeight.w600,
+                              color: isSelected
+                                  ? PollivaColors.pureWhite
+                                  : PollivaColors.inkIndigo,
+                            ),
+                          );
+                        }),
+                        ChoiceChip(
+                          selected: _useCustomCategory,
+                          onSelected: (_) =>
+                              setState(() => _useCustomCategory = true),
+                          avatar: Icon(
+                            Icons.add_rounded,
+                            size: 16,
+                            color: _useCustomCategory
+                                ? PollivaColors.pureWhite
+                                : PollivaColors.electricBlue,
+                          ),
+                          label: const Text('Custom'),
                           showCheckmark: false,
-                          selectedColor: PollivaColors.royalPurple,
+                          selectedColor: PollivaColors.electricBlue,
                           backgroundColor: PollivaColors.mistViolet,
                           labelStyle: TextStyle(
                             fontWeight: FontWeight.w600,
-                            color: isSelected
+                            color: _useCustomCategory
                                 ? PollivaColors.pureWhite
                                 : PollivaColors.inkIndigo,
                           ),
-                        );
-                      }).toList(),
+                        ),
+                      ],
                     ),
+                    if (_useCustomCategory) ...[
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        controller: _customCategoryController,
+                        textCapitalization: TextCapitalization.words,
+                        decoration: const InputDecoration(
+                          labelText: 'Custom Category Name',
+                          hintText: 'e.g. Hackathon, Photography, Sports',
+                          prefixIcon: Icon(
+                            Icons.label_outline_rounded,
+                            color: PollivaColors.electricBlue,
+                          ),
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 18),
                     Text(
-                      'Duration',
+                      'Deadline',
                       style: textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.w700,
                         color: PollivaColors.inkIndigo,
@@ -257,23 +545,56 @@ class _CreatePollScreenState extends State<CreatePollScreen> {
                     const SizedBox(height: 10),
                     Wrap(
                       spacing: 8,
-                      children: _durations.map((duration) {
-                        final isSelected = _selectedDuration == duration;
-                        return ChoiceChip(
-                          selected: isSelected,
-                          onSelected: (_) => setState(() => _selectedDuration = duration),
-                          label: Text(duration),
-                          showCheckmark: false,
-                          selectedColor: PollivaColors.electricBlue,
-                          backgroundColor: PollivaColors.mistViolet,
-                          labelStyle: TextStyle(
-                            fontWeight: FontWeight.w600,
-                            color: isSelected
-                                ? PollivaColors.pureWhite
-                                : PollivaColors.inkIndigo,
+                      runSpacing: 8,
+                      children: [
+                        ..._durationPresets.entries.map((entry) {
+                          final isSelected =
+                              _selectedPresetDuration == entry.key;
+                          return ChoiceChip(
+                            selected: isSelected,
+                            onSelected: (_) {
+                              setState(() {
+                                _selectedPresetDuration = entry.key;
+                                _deadline = DateTime.now().add(entry.value);
+                              });
+                            },
+                            label: Text(entry.key),
+                            showCheckmark: false,
+                            selectedColor: PollivaColors.electricBlue,
+                            backgroundColor: PollivaColors.mistViolet,
+                            labelStyle: TextStyle(
+                              fontWeight: FontWeight.w600,
+                              color: isSelected
+                                  ? PollivaColors.pureWhite
+                                  : PollivaColors.inkIndigo,
+                            ),
+                          );
+                        }),
+                        ActionChip(
+                          onPressed: _pickCustomDeadline,
+                          avatar: const Icon(
+                            Icons.calendar_today_rounded,
+                            size: 15,
+                            color: PollivaColors.royalPurple,
                           ),
-                        );
-                      }).toList(),
+                          label: const Text('Pick Date & Time'),
+                          backgroundColor:
+                              _selectedPresetDuration == 'custom'
+                                  ? PollivaColors.softViolet
+                                  : PollivaColors.pureWhite,
+                          side: const BorderSide(
+                            color: PollivaColors.borderViolet,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      'Closes: ${_formatDeadline(_deadline)}',
+                      style: textTheme.bodySmall?.copyWith(
+                        color: PollivaColors.royalPurple,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ],
                 ),

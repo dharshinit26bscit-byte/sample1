@@ -53,7 +53,10 @@ class DashboardScreen extends StatelessWidget {
                   const SizedBox(height: 12),
                   _CategoryFilterRow(
                     selected: store.selectedCategory,
+                    selectedCustom: store.selectedCustomCategory,
+                    customCategories: store.customCategories,
                     onSelect: store.setCategory,
+                    onSelectCustom: store.setCustomCategoryFilter,
                   ),
                   const SizedBox(height: 16),
                 ],
@@ -342,40 +345,82 @@ class _FeaturedHeroCard extends StatelessWidget {
 class _CategoryFilterRow extends StatelessWidget {
   const _CategoryFilterRow({
     required this.selected,
+    required this.selectedCustom,
+    required this.customCategories,
     required this.onSelect,
+    required this.onSelectCustom,
   });
 
   final PollCategory selected;
+  final String? selectedCustom;
+  final List<String> customCategories;
   final ValueChanged<PollCategory> onSelect;
+  final ValueChanged<String> onSelectCustom;
 
   @override
   Widget build(BuildContext context) {
+    final totalCount = PollCategory.values.length + customCategories.length;
     return SizedBox(
       height: 40,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
-        itemCount: PollCategory.values.length,
+        itemCount: totalCount,
         separatorBuilder: (_, _) => const SizedBox(width: 8),
         itemBuilder: (context, index) {
-          final category = PollCategory.values[index];
-          final isSelected = category == selected;
+          if (index < PollCategory.values.length) {
+            final category = PollCategory.values[index];
+            final isSelected = selectedCustom == null && category == selected;
+            return ChoiceChip(
+              selected: isSelected,
+              onSelected: (_) => onSelect(category),
+              avatar: Icon(
+                category.icon,
+                size: 16,
+                color: isSelected
+                    ? PollivaColors.pureWhite
+                    : PollivaColors.royalPurple,
+              ),
+              label: Text(category.label),
+              showCheckmark: false,
+              selectedColor: PollivaColors.royalPurple,
+              backgroundColor: PollivaColors.pureWhite,
+              side: BorderSide(
+                color: isSelected
+                    ? PollivaColors.royalPurple
+                    : PollivaColors.borderViolet,
+              ),
+              labelStyle: TextStyle(
+                fontWeight: FontWeight.w600,
+                color: isSelected
+                    ? PollivaColors.pureWhite
+                    : PollivaColors.inkIndigo,
+              ),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+              ),
+            );
+          }
+
+          final customName =
+              customCategories[index - PollCategory.values.length];
+          final isSelected = selectedCustom == customName;
           return ChoiceChip(
             selected: isSelected,
-            onSelected: (_) => onSelect(category),
+            onSelected: (_) => onSelectCustom(customName),
             avatar: Icon(
-              category.icon,
+              Icons.label_outline_rounded,
               size: 16,
               color: isSelected
                   ? PollivaColors.pureWhite
-                  : PollivaColors.royalPurple,
+                  : PollivaColors.electricBlue,
             ),
-            label: Text(category.label),
+            label: Text(customName),
             showCheckmark: false,
-            selectedColor: PollivaColors.royalPurple,
+            selectedColor: PollivaColors.electricBlue,
             backgroundColor: PollivaColors.pureWhite,
             side: BorderSide(
               color: isSelected
-                  ? PollivaColors.royalPurple
+                  ? PollivaColors.electricBlue
                   : PollivaColors.borderViolet,
             ),
             labelStyle: TextStyle(

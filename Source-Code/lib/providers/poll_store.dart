@@ -2,16 +2,20 @@ import 'package:flutter/material.dart';
 
 import '../models/poll.dart';
 
-/// In-memory state store managing polls, voting, bookmarks, and filtering.
+/// In-memory state store managing polls, voting, bookmarks, custom categories, and filtering.
 class PollStore extends ChangeNotifier {
   PollStore() : _polls = _initialPolls();
 
   final List<Poll> _polls;
+  final List<String> _customCategories = [];
   PollCategory _selectedCategory = PollCategory.all;
+  String? _selectedCustomCategory;
   String _searchQuery = '';
 
   List<Poll> get allPolls => List.unmodifiable(_polls);
+  List<String> get customCategories => List.unmodifiable(_customCategories);
   PollCategory get selectedCategory => _selectedCategory;
+  String? get selectedCustomCategory => _selectedCustomCategory;
   String get searchQuery => _searchQuery;
 
   Poll get featuredPoll => _polls.firstWhere(
@@ -22,18 +26,24 @@ class PollStore extends ChangeNotifier {
   List<Poll> get filteredPolls {
     final query = _searchQuery.trim().toLowerCase();
     return _polls.where((poll) {
-      final matchesCategory = _selectedCategory == PollCategory.all ||
-          poll.category == _selectedCategory;
+      final matchesCategory = _selectedCustomCategory != null
+          ? poll.categoryLabel.toLowerCase() ==
+              _selectedCustomCategory!.toLowerCase()
+          : (_selectedCategory == PollCategory.all ||
+              (poll.customCategory == null &&
+                  poll.category == _selectedCategory));
+
       final matchesQuery = query.isEmpty ||
           poll.question.toLowerCase().contains(query) ||
+          poll.description.toLowerCase().contains(query) ||
           poll.authorName.toLowerCase().contains(query) ||
-          poll.category.label.toLowerCase().contains(query);
+          poll.categoryLabel.toLowerCase().contains(query);
+
       return matchesCategory && matchesQuery;
     }).toList();
   }
 
-  List<Poll> get votedPolls =>
-      _polls.where((poll) => poll.hasVoted).toList();
+  List<Poll> get votedPolls => _polls.where((poll) => poll.hasVoted).toList();
 
   List<Poll> get bookmarkedPolls =>
       _polls.where((poll) => poll.isBookmarked).toList();
@@ -42,8 +52,14 @@ class PollStore extends ChangeNotifier {
       _polls.where((poll) => poll.createdByMe).toList();
 
   void setCategory(PollCategory category) {
-    if (_selectedCategory == category) return;
     _selectedCategory = category;
+    _selectedCustomCategory = null;
+    notifyListeners();
+  }
+
+  void setCustomCategoryFilter(String customCategory) {
+    _selectedCustomCategory = customCategory;
+    _selectedCategory = PollCategory.all;
     notifyListeners();
   }
 
@@ -89,33 +105,51 @@ class PollStore extends ChangeNotifier {
 
   void createPoll({
     required String question,
+    String description = '',
     required PollCategory category,
-    required List<String> optionLabels,
-    required String durationLabel,
+    String? customCategory,
+    required List<PollOptionDraft> optionDrafts,
+    required DateTime deadline,
+    String authorName = 'You',
+    String authorHandle = '@you',
   }) {
     final id = 'poll_${DateTime.now().millisecondsSinceEpoch}';
     final options = <PollOption>[
-      for (var i = 0; i < optionLabels.length; i++)
+      for (var i = 0; i < optionDrafts.length; i++)
         PollOption(
           id: '${id}_opt_$i',
-          label: optionLabels[i],
+          label: optionDrafts[i].label,
           votes: 0,
+          imageUrl: optionDrafts[i].imageUrl,
         ),
     ];
+
+    final cleanCustom = customCategory?.trim();
+    if (cleanCustom != null &&
+        cleanCustom.isNotEmpty &&
+        !_customCategories
+            .any((c) => c.toLowerCase() == cleanCustom.toLowerCase())) {
+      _customCategories.add(cleanCustom);
+    }
 
     final newPoll = Poll(
       id: id,
       question: question,
-      authorName: 'You',
-      authorHandle: '@you',
+      description: description.trim(),
+      authorName: authorName,
+      authorHandle: authorHandle,
       category: category,
-      timeRemaining: '$durationLabel left',
+      customCategory:
+          (cleanCustom != null && cleanCustom.isNotEmpty) ? cleanCustom : null,
+      timeRemaining: '',
+      deadline: deadline,
       options: options,
       createdByMe: true,
     );
 
     _polls.insert(0, newPoll);
     _selectedCategory = PollCategory.all;
+    _selectedCustomCategory = null;
     notifyListeners();
   }
 
@@ -123,6 +157,8 @@ class PollStore extends ChangeNotifier {
         const Poll(
           id: 'p1',
           question: 'Which UI theme feels cleanest for mobile productivity apps?',
+          description:
+              'Compare clarity, contrast, and daily readability across these three visual styles.',
           authorName: 'Aarav Mehta',
           authorHandle: '@aarav_ux',
           category: PollCategory.design,
@@ -130,21 +166,41 @@ class PollStore extends ChangeNotifier {
           isFeatured: true,
           isBookmarked: true,
           options: [
-            PollOption(id: 'p1_o1', label: 'Violet & Crisp White', votes: 184),
-            PollOption(id: 'p1_o2', label: 'Royal Blue Glass', votes: 126),
-            PollOption(id: 'p1_o3', label: 'Minimal Monochrome', votes: 68),
+            PollOption(
+              id: 'p1_o1',
+              label: 'Violet & Crisp White',
+              votes: 184,
+              imageUrl: 'preset:violet',
+            ),
+            PollOption(
+              id: 'p1_o2',
+              label: 'Royal Blue Glass',
+              votes: 126,
+              imageUrl: 'preset:blue',
+            ),
+            PollOption(
+              id: 'p1_o3',
+              label: 'Minimal Monochrome',
+              votes: 68,
+            ),
           ],
         ),
         const Poll(
           id: 'p2',
           question: 'Preferred state management for medium Flutter apps in 2026?',
+          description:
+              'Considering maintainability, testability, and onboarding speed for a 4-person team.',
           authorName: 'Priya Nair',
           authorHandle: '@priya_dev',
           category: PollCategory.tech,
           timeRemaining: '2d left',
           options: [
             PollOption(id: 'p2_o1', label: 'Riverpod', votes: 215),
-            PollOption(id: 'p2_o2', label: 'ChangeNotifier / Provider', votes: 142),
+            PollOption(
+              id: 'p2_o2',
+              label: 'ChangeNotifier / Provider',
+              votes: 142,
+            ),
             PollOption(id: 'p2_o3', label: 'Bloc / Cubit', votes: 118),
             PollOption(id: 'p2_o4', label: 'Signals', votes: 64),
           ],
@@ -170,7 +226,12 @@ class PollStore extends ChangeNotifier {
           category: PollCategory.product,
           timeRemaining: '5d left',
           options: [
-            PollOption(id: 'p4_o1', label: 'Live QR code poll sharing', votes: 310),
+            PollOption(
+              id: 'p4_o1',
+              label: 'Live QR code poll sharing',
+              votes: 310,
+              imageUrl: 'preset:qr',
+            ),
             PollOption(id: 'p4_o2', label: 'Anonymous team mode', votes: 245),
             PollOption(id: 'p4_o3', label: 'Scheduled poll closing', votes: 129),
           ],
