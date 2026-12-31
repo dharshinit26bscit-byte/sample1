@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 
 import 'providers/auth_store.dart';
 import 'providers/poll_store.dart';
-import 'screens/activity_screen.dart';
 import 'screens/create_poll_screen.dart';
 import 'screens/dashboard_screen.dart';
 import 'screens/explore_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/otp_verification_screen.dart';
+import 'screens/profile_screen.dart';
 import 'screens/register_screen.dart';
 import 'screens/splash_screen.dart';
 import 'theme/app_theme.dart';
@@ -87,7 +87,7 @@ class _PollivaAppState extends State<PollivaApp> {
         store: _store,
         onPublished: () => setState(() => _selectedIndex = 0),
       ),
-      ActivityScreen(
+      ProfileScreen(
         store: _store,
         authStore: _authStore,
       ),
@@ -129,9 +129,9 @@ class _PollivaAppState extends State<PollivaApp> {
               label: 'Create',
             ),
             NavigationDestination(
-              icon: Icon(Icons.insights_outlined),
-              selectedIcon: Icon(Icons.insights_rounded),
-              label: 'Activity',
+              icon: Icon(Icons.person_outline_rounded),
+              selectedIcon: Icon(Icons.person_rounded),
+              label: 'Profile',
             ),
           ],
         ),

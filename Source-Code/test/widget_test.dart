@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:rainwater_calculator/app.dart';
 
 void main() {
-  testWidgets('Polliva splash transitions to login and verifies any email with OTP',
+  testWidgets('Polliva auth flow and user profile screen render properly',
       (tester) async {
     await tester.pumpWidget(const PollivaApp());
     expect(find.text('Polliva'), findsOneWidget);
@@ -29,6 +29,14 @@ void main() {
     expect(find.text('Home'), findsOneWidget);
     expect(find.text('Explore'), findsOneWidget);
     expect(find.text('Create'), findsOneWidget);
-    expect(find.text('Activity'), findsOneWidget);
+    expect(find.text('Profile'), findsOneWidget);
+
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('COMMUNITY PARTICIPATION SCORE'), findsOneWidget);
+    expect(find.text('Interests'), findsOneWidget);
+    expect(find.text('Achievements'), findsOneWidget);
+    expect(find.text('Voting History'), findsOneWidget);
   });
 }

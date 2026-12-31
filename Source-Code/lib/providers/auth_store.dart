@@ -13,6 +13,10 @@ class PollivaUser {
     required this.email,
     required this.phone,
     required this.provider,
+    this.username = '',
+    this.bio = 'Exploring live polls & community ideas.',
+    this.avatarIndex = 0,
+    this.interests = const ['Tech', 'Design', 'Product'],
     this.isVerified = true,
   });
 
@@ -21,13 +25,42 @@ class PollivaUser {
   final String email;
   final String phone;
   final String provider; // 'email', 'phone', 'google'
+  final String username;
+  final String bio;
+  final int avatarIndex;
+  final List<String> interests;
   final bool isVerified;
 
   String get handle {
+    if (username.trim().isNotEmpty) {
+      final clean = username.trim().replaceAll('@', '');
+      return '@$clean';
+    }
     final base = email.isNotEmpty
         ? email.split('@').first
         : name.toLowerCase().replaceAll(' ', '_');
     return '@$base';
+  }
+
+  PollivaUser copyWith({
+    String? name,
+    String? username,
+    String? bio,
+    int? avatarIndex,
+    List<String>? interests,
+  }) {
+    return PollivaUser(
+      id: id,
+      name: name ?? this.name,
+      email: email,
+      phone: phone,
+      provider: provider,
+      username: username ?? this.username,
+      bio: bio ?? this.bio,
+      avatarIndex: avatarIndex ?? this.avatarIndex,
+      interests: interests ?? this.interests,
+      isVerified: isVerified,
+    );
   }
 
   Map<String, dynamic> toJson() => {
@@ -36,6 +69,10 @@ class PollivaUser {
         'email': email,
         'phone': phone,
         'provider': provider,
+        'username': username,
+        'bio': bio,
+        'avatarIndex': avatarIndex,
+        'interests': interests,
         'isVerified': isVerified,
       };
 
@@ -45,6 +82,13 @@ class PollivaUser {
         email: json['email'] as String? ?? '',
         phone: json['phone'] as String? ?? '',
         provider: json['provider'] as String? ?? 'email',
+        username: json['username'] as String? ?? '',
+        bio: json['bio'] as String? ?? 'Exploring live polls & community ideas.',
+        avatarIndex: json['avatarIndex'] as int? ?? 0,
+        interests: (json['interests'] as List<dynamic>?)
+                ?.map((e) => e.toString())
+                .toList() ??
+            const ['Tech', 'Design', 'Product'],
         isVerified: json['isVerified'] as bool? ?? true,
       );
 }
@@ -329,6 +373,38 @@ class AuthStore extends ChangeNotifier {
 
   void cancelOtp() {
     _pendingOtp = null;
+    notifyListeners();
+  }
+
+  Future<void> updateProfile({
+    required String name,
+    required String username,
+    required String bio,
+    required int avatarIndex,
+  }) async {
+    final user = _currentUser;
+    if (user == null) return;
+    _currentUser = user.copyWith(
+      name: name.trim().isEmpty ? user.name : name.trim(),
+      username: username.trim(),
+      bio: bio.trim(),
+      avatarIndex: avatarIndex,
+    );
+    await _persist();
+    notifyListeners();
+  }
+
+  Future<void> toggleInterest(String interest) async {
+    final user = _currentUser;
+    if (user == null) return;
+    final updated = List<String>.from(user.interests);
+    if (updated.contains(interest)) {
+      updated.remove(interest);
+    } else {
+      updated.add(interest);
+    }
+    _currentUser = user.copyWith(interests: updated);
+    await _persist();
     notifyListeners();
   }
 
