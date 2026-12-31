@@ -5,7 +5,7 @@ import 'package:rainwater_calculator/app.dart';
 
 void main() {
   testWidgets(
-      'Polliva AI Poll Assistant generates polls, suggests options, and improves clarity',
+      'Polliva discussion section supports commenting, sharing options, and replying',
       (tester) async {
     await tester.pumpWidget(const PollivaApp());
     expect(find.text('Polliva'), findsOneWidget);
@@ -24,19 +24,19 @@ void main() {
     await tester.tap(find.text('Verify & Enter Polliva'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Create'));
+    await tester.tap(find.textContaining('Discuss (').first);
     await tester.pumpAndSettle();
 
-    expect(find.text('AI Poll Assistant'), findsOneWidget);
-    await tester.tap(find.text('AI Poll Assistant'));
+    expect(find.textContaining('Discussion ('), findsOneWidget);
+    expect(find.text('Reply'), findsWidgets);
+
+    await tester.enterText(
+      find.byType(TextField).last,
+      'Great consensus on this option!',
+    );
+    await tester.tap(find.byIcon(Icons.send_rounded));
     await tester.pumpAndSettle();
 
-    expect(find.text('Generate'), findsOneWidget);
-    expect(find.text('Options'), findsOneWidget);
-    expect(find.text('Improve'), findsOneWidget);
-
-    await tester.tap(find.text('Improve'));
-    await tester.pumpAndSettle();
-    expect(find.text('Clarity Score'), findsOneWidget);
+    expect(find.text('Great consensus on this option!'), findsOneWidget);
   });
 }

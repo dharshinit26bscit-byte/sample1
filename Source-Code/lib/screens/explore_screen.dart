@@ -7,6 +7,7 @@ import '../theme/app_theme.dart';
 import '../widgets/consensus_meter.dart';
 import '../widgets/live_poll_chart.dart';
 import '../widgets/poll_card.dart';
+import '../widgets/poll_discussion_sheet.dart';
 
 /// Explore screen showcasing trending polls and topic insights.
 class ExploreScreen extends StatelessWidget {
@@ -166,6 +167,12 @@ class ExploreScreen extends StatelessWidget {
                 store: store,
                 pollId: poll.id,
                 isAnonymousMode: authStore?.anonymousMode ?? false,
+              ),
+              onOpenDiscussion: () => showPollDiscussionSheet(
+                context,
+                store: store,
+                pollId: poll.id,
+                authStore: authStore,
               ),
             ),
             const SizedBox(height: 14),

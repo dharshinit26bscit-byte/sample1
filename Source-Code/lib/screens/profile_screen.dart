@@ -5,6 +5,7 @@ import '../providers/auth_store.dart';
 import '../providers/poll_store.dart';
 import '../theme/app_theme.dart';
 import '../widgets/poll_card.dart';
+import '../widgets/poll_discussion_sheet.dart';
 
 enum _HistoryFilter { voted, created, saved }
 
@@ -743,6 +744,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   anonymous: widget.authStore.anonymousMode,
                 ),
                 onToggleBookmark: () => widget.store.toggleBookmark(poll.id),
+                onOpenDiscussion: () => showPollDiscussionSheet(
+                  context,
+                  store: widget.store,
+                  pollId: poll.id,
+                  authStore: widget.authStore,
+                ),
               ),
               const SizedBox(height: 14),
             ],

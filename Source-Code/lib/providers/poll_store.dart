@@ -171,6 +171,100 @@ class PollStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Adds a top-level discussion comment (optionally sharing a poll option).
+  void addComment({
+    required String pollId,
+    required String text,
+    String? sharedOptionLabel,
+    String authorName = 'You',
+    String authorHandle = '@you',
+  }) {
+    final trimmed = text.trim();
+    if (trimmed.isEmpty) return;
+    final index = _polls.indexWhere((p) => p.id == pollId);
+    if (index == -1) return;
+
+    final comment = PollComment(
+      id: 'cmt_${DateTime.now().millisecondsSinceEpoch}',
+      authorName: authorName,
+      authorHandle: authorHandle,
+      text: trimmed,
+      timeAgo: 'Just now',
+      sharedOptionLabel: sharedOptionLabel,
+    );
+
+    final poll = _polls[index];
+    _polls[index] = poll.copyWith(comments: [comment, ...poll.comments]);
+    notifyListeners();
+  }
+
+  /// Adds a reply under [parentCommentId] in [pollId].
+  void addReply({
+    required String pollId,
+    required String parentCommentId,
+    required String text,
+    String? sharedOptionLabel,
+    String authorName = 'You',
+    String authorHandle = '@you',
+  }) {
+    final trimmed = text.trim();
+    if (trimmed.isEmpty) return;
+    final index = _polls.indexWhere((p) => p.id == pollId);
+    if (index == -1) return;
+
+    final reply = PollComment(
+      id: 'rep_${DateTime.now().millisecondsSinceEpoch}',
+      authorName: authorName,
+      authorHandle: authorHandle,
+      text: trimmed,
+      timeAgo: 'Just now',
+      sharedOptionLabel: sharedOptionLabel,
+    );
+
+    final poll = _polls[index];
+    final updatedComments = poll.comments.map((comment) {
+      if (comment.id != parentCommentId) return comment;
+      return comment.copyWith(replies: [...comment.replies, reply]);
+    }).toList();
+
+    _polls[index] = poll.copyWith(comments: updatedComments);
+    notifyListeners();
+  }
+
+  /// Toggles like on either a top-level comment or a nested reply.
+  void toggleCommentLike({
+    required String pollId,
+    required String commentId,
+  }) {
+    final index = _polls.indexWhere((p) => p.id == pollId);
+    if (index == -1) return;
+
+    final poll = _polls[index];
+    final updatedComments = poll.comments.map((comment) {
+      if (comment.id == commentId) {
+        final liked = !comment.isLiked;
+        return comment.copyWith(
+          isLiked: liked,
+          likes: liked ? comment.likes + 1 : mathMaxZero(comment.likes - 1),
+        );
+      }
+      final updatedReplies = comment.replies.map((reply) {
+        if (reply.id != commentId) return reply;
+        final liked = !reply.isLiked;
+        return reply.copyWith(
+          isLiked: liked,
+          likes: liked ? reply.likes + 1 : mathMaxZero(reply.likes - 1),
+        );
+      }).toList();
+      return comment.copyWith(replies: updatedReplies);
+    }).toList();
+
+    _polls[index] = poll.copyWith(comments: updatedComments);
+    notifyListeners();
+  }
+
+  static int mathMaxZero(int value) => value < 0 ? 0 : value;
+
   void createPoll({
     required String question,
     String description = '',
@@ -254,6 +348,29 @@ class PollStore extends ChangeNotifier {
               id: 'p1_o3',
               label: 'Minimal Monochrome',
               votes: 68,
+            ),
+          ],
+          comments: [
+            PollComment(
+              id: 'c1',
+              authorName: 'Maya Lin',
+              authorHandle: '@maya_ui',
+              text:
+                  'Violet + crisp white keeps cards super scannable without straining eyes.',
+              timeAgo: '18m ago',
+              sharedOptionLabel: 'Violet & Crisp White',
+              likes: 14,
+              replies: [
+                PollComment(
+                  id: 'r1',
+                  authorName: 'Rohan S',
+                  authorHandle: '@rohan_dev',
+                  text:
+                      'Agreed! Looking at the live results, it is leading by a wide margin too.',
+                  timeAgo: '9m ago',
+                  likes: 5,
+                ),
+              ],
             ),
           ],
         ),

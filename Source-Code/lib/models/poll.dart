@@ -57,6 +57,49 @@ class PollOption {
   }
 }
 
+/// A comment or nested reply in a poll's discussion section.
+class PollComment {
+  const PollComment({
+    required this.id,
+    required this.authorName,
+    required this.authorHandle,
+    required this.text,
+    required this.timeAgo,
+    this.sharedOptionLabel,
+    this.likes = 0,
+    this.isLiked = false,
+    this.replies = const [],
+  });
+
+  final String id;
+  final String authorName;
+  final String authorHandle;
+  final String text;
+  final String timeAgo;
+  final String? sharedOptionLabel;
+  final int likes;
+  final bool isLiked;
+  final List<PollComment> replies;
+
+  PollComment copyWith({
+    int? likes,
+    bool? isLiked,
+    List<PollComment>? replies,
+  }) {
+    return PollComment(
+      id: id,
+      authorName: authorName,
+      authorHandle: authorHandle,
+      text: text,
+      timeAgo: timeAgo,
+      sharedOptionLabel: sharedOptionLabel,
+      likes: likes ?? this.likes,
+      isLiked: isLiked ?? this.isLiked,
+      replies: replies ?? this.replies,
+    );
+  }
+}
+
 /// Represents a live community poll in Polliva.
 class Poll {
   const Poll({
@@ -70,6 +113,7 @@ class Poll {
     required this.timeRemaining,
     this.deadline,
     required this.options,
+    this.comments = const [],
     this.selectedOptionId,
     this.allowAnonymous = true,
     this.votedAnonymously = false,
@@ -89,6 +133,7 @@ class Poll {
   final String timeRemaining;
   final DateTime? deadline;
   final List<PollOption> options;
+  final List<PollComment> comments;
   final String? selectedOptionId;
   final bool allowAnonymous;
   final bool votedAnonymously;
@@ -113,6 +158,11 @@ class Poll {
   }
 
   int get totalVotes => options.fold<int>(0, (sum, item) => sum + item.votes);
+
+  int get totalCommentCount => comments.fold<int>(
+        0,
+        (sum, comment) => sum + 1 + comment.replies.length,
+      );
 
   bool get hasVoted => selectedOptionId != null;
 
@@ -165,6 +215,7 @@ class Poll {
     String? timeRemaining,
     DateTime? deadline,
     List<PollOption>? options,
+    List<PollComment>? comments,
     String? selectedOptionId,
     bool clearSelectedOption = false,
     bool? allowAnonymous,
@@ -185,6 +236,7 @@ class Poll {
       timeRemaining: timeRemaining ?? this.timeRemaining,
       deadline: deadline ?? this.deadline,
       options: options ?? this.options,
+      comments: comments ?? this.comments,
       selectedOptionId:
           clearSelectedOption ? null : (selectedOptionId ?? this.selectedOptionId),
       allowAnonymous: allowAnonymous ?? this.allowAnonymous,

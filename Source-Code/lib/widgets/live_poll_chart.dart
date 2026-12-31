@@ -6,6 +6,7 @@ import '../models/poll.dart';
 import '../providers/poll_store.dart';
 import '../theme/app_theme.dart';
 import 'consensus_meter.dart';
+import 'poll_discussion_sheet.dart';
 
 /// Vibrant colour palette for Polliva live charts and percentage bars.
 const List<Color> pollChartPalette = [
@@ -206,6 +207,30 @@ class _LivePollResultsSheetState extends State<_LivePollResultsSheet> {
                 ],
                 const SizedBox(height: 8),
                 ConsensusMeterCard(poll: poll),
+                const SizedBox(height: 14),
+                OutlinedButton.icon(
+                  onPressed: () {
+                    Navigator.pop(context);
+                    showPollDiscussionSheet(
+                      context,
+                      store: widget.store,
+                      pollId: poll.id,
+                    );
+                  },
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: PollivaColors.royalPurple,
+                    side: const BorderSide(color: PollivaColors.borderViolet),
+                    padding: const EdgeInsets.symmetric(vertical: 13),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+                  icon: const Icon(Icons.forum_outlined, size: 18),
+                  label: Text(
+                    'Discuss Results (${poll.totalCommentCount})',
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                ),
               ],
             );
           },

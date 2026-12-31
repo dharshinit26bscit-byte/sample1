@@ -109,6 +109,7 @@ class PollCard extends StatelessWidget {
     required this.onVote,
     required this.onToggleBookmark,
     this.onOpenLiveCharts,
+    this.onOpenDiscussion,
     this.isAnonymousMode = false,
   });
 
@@ -116,6 +117,7 @@ class PollCard extends StatelessWidget {
   final ValueChanged<String> onVote;
   final VoidCallback onToggleBookmark;
   final VoidCallback? onOpenLiveCharts;
+  final VoidCallback? onOpenDiscussion;
   final bool isAnonymousMode;
 
   @override
@@ -281,6 +283,22 @@ class PollCard extends StatelessWidget {
                     ),
                   ),
                 const Spacer(),
+                if (onOpenDiscussion != null)
+                  TextButton.icon(
+                    onPressed: onOpenDiscussion,
+                    style: TextButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      foregroundColor: PollivaColors.electricBlue,
+                    ),
+                    icon: const Icon(Icons.forum_outlined, size: 17),
+                    label: Text(
+                      'Discuss (${poll.totalCommentCount})',
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
                 if (onOpenLiveCharts != null)
                   TextButton.icon(
                     onPressed: onOpenLiveCharts,
@@ -290,7 +308,7 @@ class PollCard extends StatelessWidget {
                     ),
                     icon: const Icon(Icons.pie_chart_outline_rounded, size: 17),
                     label: const Text(
-                      'Live Charts',
+                      'Charts',
                       style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
                     ),
                   ),

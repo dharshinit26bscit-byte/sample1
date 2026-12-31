@@ -6,6 +6,7 @@ import '../providers/poll_store.dart';
 import '../theme/app_theme.dart';
 import '../widgets/live_poll_chart.dart';
 import '../widgets/poll_card.dart';
+import '../widgets/poll_discussion_sheet.dart';
 
 /// Main Home feed screen for Polliva.
 class DashboardScreen extends StatelessWidget {
@@ -180,6 +181,12 @@ class DashboardScreen extends StatelessWidget {
                       store: store,
                       pollId: poll.id,
                       isAnonymousMode: isAnon,
+                    ),
+                    onOpenDiscussion: () => showPollDiscussionSheet(
+                      context,
+                      store: store,
+                      pollId: poll.id,
+                      authStore: authStore,
                     ),
                   );
                 },
