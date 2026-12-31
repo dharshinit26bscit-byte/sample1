@@ -4,6 +4,7 @@ import 'providers/auth_store.dart';
 import 'providers/decision_board_store.dart';
 import 'providers/notification_store.dart';
 import 'providers/poll_store.dart';
+import 'providers/settings_store.dart';
 import 'screens/create_poll_screen.dart';
 import 'screens/dashboard_screen.dart';
 import 'screens/decision_board_screen.dart';
@@ -16,6 +17,7 @@ import 'screens/profile_screen.dart';
 import 'screens/register_screen.dart';
 import 'screens/splash_screen.dart';
 import 'theme/app_theme.dart';
+import 'widgets/voice_assistant_sheet.dart';
 
 /// Root application widget for Polliva.
 class PollivaApp extends StatefulWidget {
@@ -32,6 +34,7 @@ class _PollivaAppState extends State<PollivaApp> {
   final AuthStore _authStore = AuthStore();
   final DecisionBoardStore _decisionBoardStore = DecisionBoardStore();
   final NotificationStore _notificationStore = NotificationStore();
+  final SettingsStore _settingsStore = SettingsStore();
 
   late bool _showingSplash = widget.showSplash;
   bool _showRegister = false;
@@ -41,6 +44,7 @@ class _PollivaAppState extends State<PollivaApp> {
   void initState() {
     super.initState();
     _authStore.initialize();
+    _settingsStore.initialize();
   }
 
   @override
@@ -49,6 +53,7 @@ class _PollivaAppState extends State<PollivaApp> {
     _authStore.dispose();
     _decisionBoardStore.dispose();
     _notificationStore.dispose();
+    _settingsStore.dispose();
     super.dispose();
   }
 
@@ -86,12 +91,20 @@ class _PollivaAppState extends State<PollivaApp> {
       );
     }
 
+    final strings = _settingsStore.strings;
+
     final destinations = <Widget>[
       DashboardScreen(
         store: _store,
         authStore: _authStore,
         notificationStore: _notificationStore,
+        settingsStore: _settingsStore,
         onCreatePoll: () => setState(() => _selectedIndex = 3),
+        onOpenVoiceAssistant: () => showVoiceAssistantSheet(
+          context,
+          settingsStore: _settingsStore,
+          onNavigateTab: (idx) => setState(() => _selectedIndex = idx),
+        ),
         onOpenNotifications: () {
           Navigator.of(context).push(
             MaterialPageRoute<void>(
@@ -141,6 +154,12 @@ class _PollivaAppState extends State<PollivaApp> {
         store: _store,
         authStore: _authStore,
         boardStore: _decisionBoardStore,
+        settingsStore: _settingsStore,
+        onOpenVoiceAssistant: () => showVoiceAssistantSheet(
+          context,
+          settingsStore: _settingsStore,
+          onNavigateTab: (idx) => setState(() => _selectedIndex = idx),
+        ),
       ),
     ];
 
@@ -163,31 +182,31 @@ class _PollivaAppState extends State<PollivaApp> {
           selectedIndex: _selectedIndex,
           onDestinationSelected: (index) =>
               setState(() => _selectedIndex = index),
-          destinations: const [
+          destinations: [
             NavigationDestination(
-              icon: Icon(Icons.home_outlined),
-              selectedIcon: Icon(Icons.home_rounded),
-              label: 'Home',
+              icon: const Icon(Icons.home_outlined),
+              selectedIcon: const Icon(Icons.home_rounded),
+              label: strings.home,
             ),
             NavigationDestination(
-              icon: Icon(Icons.explore_outlined),
-              selectedIcon: Icon(Icons.explore_rounded),
-              label: 'Explore',
+              icon: const Icon(Icons.explore_outlined),
+              selectedIcon: const Icon(Icons.explore_rounded),
+              label: strings.explore,
             ),
             NavigationDestination(
-              icon: Icon(Icons.public_outlined),
-              selectedIcon: Icon(Icons.public_rounded),
-              label: 'Map',
+              icon: const Icon(Icons.public_outlined),
+              selectedIcon: const Icon(Icons.public_rounded),
+              label: strings.map,
             ),
             NavigationDestination(
-              icon: Icon(Icons.add_circle_outline_rounded),
-              selectedIcon: Icon(Icons.add_circle_rounded),
-              label: 'Create',
+              icon: const Icon(Icons.add_circle_outline_rounded),
+              selectedIcon: const Icon(Icons.add_circle_rounded),
+              label: strings.create,
             ),
             NavigationDestination(
-              icon: Icon(Icons.person_outline_rounded),
-              selectedIcon: Icon(Icons.person_rounded),
-              label: 'Profile',
+              icon: const Icon(Icons.person_outline_rounded),
+              selectedIcon: const Icon(Icons.person_rounded),
+              label: strings.profile,
             ),
           ],
         ),
@@ -197,28 +216,38 @@ class _PollivaAppState extends State<PollivaApp> {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Polliva',
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.light,
-      darkTheme: AppTheme.dark,
-      themeMode: ThemeMode.light,
-      home: AnimatedBuilder(
-        animation: Listenable.merge([
-          _store,
-          _authStore,
-          _decisionBoardStore,
-          _notificationStore,
-        ]),
-        builder: (context, _) {
-          return AnimatedSwitcher(
+    return AnimatedBuilder(
+      animation: Listenable.merge([
+        _store,
+        _authStore,
+        _decisionBoardStore,
+        _notificationStore,
+        _settingsStore,
+      ]),
+      builder: (context, _) {
+        return MaterialApp(
+          title: 'Polliva',
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.light,
+          darkTheme: AppTheme.dark,
+          themeMode: _settingsStore.themeMode,
+          builder: (context, child) {
+            final mq = MediaQuery.of(context);
+            return MediaQuery(
+              data: mq.copyWith(
+                textScaler: TextScaler.linear(_settingsStore.fontScale),
+              ),
+              child: child ?? const SizedBox.shrink(),
+            );
+          },
+          home: AnimatedSwitcher(
             duration: const Duration(milliseconds: 450),
             switchInCurve: Curves.easeOut,
             switchOutCurve: Curves.easeIn,
             child: _buildBody(),
-          );
-        },
-      ),
+          ),
+        );
+      },
     );
   }
 }

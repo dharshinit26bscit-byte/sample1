@@ -4,6 +4,7 @@ import '../models/poll.dart';
 import '../providers/auth_store.dart';
 import '../providers/notification_store.dart';
 import '../providers/poll_store.dart';
+import '../providers/settings_store.dart';
 import '../services/gamification_service.dart';
 import '../services/poll_recommendation_engine.dart';
 import '../theme/app_theme.dart';
@@ -23,17 +24,21 @@ class DashboardScreen extends StatelessWidget {
     required this.store,
     this.authStore,
     this.notificationStore,
+    this.settingsStore,
     required this.onCreatePoll,
     this.onOpenDecisionBoard,
     this.onOpenNotifications,
+    this.onOpenVoiceAssistant,
   });
 
   final PollStore store;
   final AuthStore? authStore;
   final NotificationStore? notificationStore;
+  final SettingsStore? settingsStore;
   final VoidCallback onCreatePoll;
   final VoidCallback? onOpenDecisionBoard;
   final VoidCallback? onOpenNotifications;
+  final VoidCallback? onOpenVoiceAssistant;
 
   @override
   Widget build(BuildContext context) {
@@ -60,6 +65,10 @@ class DashboardScreen extends StatelessWidget {
                     onCreatePoll: onCreatePoll,
                     unreadNotifications: notificationStore?.unreadCount ?? 0,
                     onOpenNotifications: onOpenNotifications,
+                    onOpenVoiceAssistant: onOpenVoiceAssistant,
+                    tagline: settingsStore?.strings.tagline ??
+                        'Live community decisions',
+                    newPollLabel: settingsStore?.strings.newPoll ?? 'New Poll',
                   ),
                   const SizedBox(height: 18),
                   _SearchField(
@@ -373,11 +382,17 @@ class _PollivaHeader extends StatelessWidget {
     required this.onCreatePoll,
     this.unreadNotifications = 0,
     this.onOpenNotifications,
+    this.onOpenVoiceAssistant,
+    this.tagline = 'Live community decisions',
+    this.newPollLabel = 'New Poll',
   });
 
   final VoidCallback onCreatePoll;
   final int unreadNotifications;
   final VoidCallback? onOpenNotifications;
+  final VoidCallback? onOpenVoiceAssistant;
+  final String tagline;
+  final String newPollLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -419,7 +434,7 @@ class _PollivaHeader extends StatelessWidget {
                 ),
               ),
               Text(
-                'Live community decisions',
+                tagline,
                 style: textTheme.bodySmall?.copyWith(
                   color: PollivaColors.mutedSlate,
                   fontWeight: FontWeight.w500,
@@ -428,6 +443,15 @@ class _PollivaHeader extends StatelessWidget {
             ],
           ),
         ),
+        if (onOpenVoiceAssistant != null)
+          IconButton(
+            onPressed: onOpenVoiceAssistant,
+            tooltip: 'Voice Assistant',
+            icon: const Icon(
+              Icons.assistant_rounded,
+              color: PollivaColors.royalPurple,
+            ),
+          ),
         if (onOpenNotifications != null) ...[
           IconButton(
             onPressed: onOpenNotifications,
@@ -455,7 +479,7 @@ class _PollivaHeader extends StatelessWidget {
             ),
           ),
           icon: const Icon(Icons.add_rounded, size: 18),
-          label: const Text('New Poll'),
+          label: Text(newPollLabel),
         ),
       ],
     );

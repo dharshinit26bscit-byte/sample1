@@ -4,6 +4,7 @@ import '../models/poll.dart';
 import '../providers/auth_store.dart';
 import '../providers/decision_board_store.dart';
 import '../providers/poll_store.dart';
+import '../providers/settings_store.dart';
 import '../services/gamification_service.dart';
 import '../services/trust_score_service.dart';
 import '../theme/app_theme.dart';
@@ -21,11 +22,15 @@ class ProfileScreen extends StatefulWidget {
     required this.store,
     required this.authStore,
     this.boardStore,
+    this.settingsStore,
+    this.onOpenVoiceAssistant,
   });
 
   final PollStore store;
   final AuthStore authStore;
   final DecisionBoardStore? boardStore;
+  final SettingsStore? settingsStore;
+  final VoidCallback? onOpenVoiceAssistant;
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -533,6 +538,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
           const SizedBox(height: 16),
           _CommunityTrustCard(report: trustReport),
           const SizedBox(height: 16),
+          if (widget.settingsStore != null) ...[
+            _SettingsAccessibilityCard(
+              settingsStore: widget.settingsStore!,
+              onOpenVoiceAssistant: widget.onOpenVoiceAssistant,
+            ),
+            const SizedBox(height: 16),
+          ],
           Card(
             child: ListTile(
               onTap: () {
@@ -579,6 +591,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
           ),
           const SizedBox(height: 16),
+          if (widget.settingsStore != null) ...[
+            _SettingsAccessibilityCard(
+              settingsStore: widget.settingsStore!,
+              onOpenVoiceAssistant: widget.onOpenVoiceAssistant,
+            ),
+            const SizedBox(height: 16),
+          ],
           Card(
             child: SwitchListTile.adaptive(
               secondary: Container(
@@ -934,6 +953,137 @@ class _ProfileScreenState extends State<ProfileScreen> {
       tierName: 'Community Catalyst',
       progress: 1.0,
       nextTierHint: 'Top community tier unlocked!',
+    );
+  }
+}
+
+class _SettingsAccessibilityCard extends StatelessWidget {
+  const _SettingsAccessibilityCard({
+    required this.settingsStore,
+    this.onOpenVoiceAssistant,
+  });
+
+  final SettingsStore settingsStore;
+  final VoidCallback? onOpenVoiceAssistant;
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = settingsStore.strings;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Text(
+                  strings.appearanceAndAccessibility,
+                  style: const TextStyle(
+                    fontSize: 15.5,
+                    fontWeight: FontWeight.w800,
+                    color: PollivaColors.inkIndigo,
+                  ),
+                ),
+                const Spacer(),
+                if (onOpenVoiceAssistant != null)
+                  IconButton(
+                    onPressed: onOpenVoiceAssistant,
+                    tooltip: 'Voice Assistant',
+                    icon: const Icon(
+                      Icons.assistant_rounded,
+                      color: PollivaColors.royalPurple,
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            SegmentedButton<ThemeMode>(
+              segments: const [
+                ButtonSegment(
+                  value: ThemeMode.light,
+                  label: Text('Light'),
+                  icon: Icon(Icons.light_mode_outlined),
+                ),
+                ButtonSegment(
+                  value: ThemeMode.dark,
+                  label: Text('Dark'),
+                  icon: Icon(Icons.dark_mode_outlined),
+                ),
+                ButtonSegment(
+                  value: ThemeMode.system,
+                  label: Text('Auto'),
+                  icon: Icon(Icons.brightness_auto_outlined),
+                ),
+              ],
+              selected: {settingsStore.themeMode},
+              onSelectionChanged: (s) => settingsStore.setThemeMode(s.first),
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                const Text(
+                  'Font Size',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: PollivaColors.inkIndigo,
+                  ),
+                ),
+                const Spacer(),
+                Text(
+                  '${settingsStore.fontScale.toStringAsFixed(2)}x',
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w800,
+                    color: PollivaColors.royalPurple,
+                  ),
+                ),
+              ],
+            ),
+            Slider(
+              value: settingsStore.fontScale,
+              min: 0.85,
+              max: 1.30,
+              divisions: 9,
+              activeColor: PollivaColors.royalPurple,
+              onChanged: settingsStore.setFontScale,
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Language',
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: PollivaColors.inkIndigo,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: AppLanguage.values.map((lang) {
+                final selected = settingsStore.language == lang;
+                return ChoiceChip(
+                  selected: selected,
+                  onSelected: (_) => settingsStore.setLanguage(lang),
+                  label: Text(lang.displayName),
+                  showCheckmark: false,
+                  selectedColor: PollivaColors.electricBlue,
+                  backgroundColor: PollivaColors.mistViolet,
+                  labelStyle: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: selected
+                        ? PollivaColors.pureWhite
+                        : PollivaColors.inkIndigo,
+                  ),
+                );
+              }).toList(),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
