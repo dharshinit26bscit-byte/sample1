@@ -862,7 +862,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               crossAxisCount: 2,
               crossAxisSpacing: 12,
               mainAxisSpacing: 12,
-              childAspectRatio: 1.55,
+              mainAxisExtent: 120,
             ),
             itemBuilder: (context, index) {
               final item = achievements[index];
@@ -952,21 +952,37 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
           const SizedBox(height: 10),
           SegmentedButton<_HistoryFilter>(
+            showSelectedIcon: false,
             segments: const [
               ButtonSegment(
                 value: _HistoryFilter.voted,
-                label: Text('Voted'),
-                icon: Icon(Icons.how_to_vote_outlined),
+                label: Text(
+                  'Voted',
+                  maxLines: 1,
+                  softWrap: false,
+                  style: TextStyle(fontSize: 12.5),
+                ),
+                icon: Icon(Icons.how_to_vote_outlined, size: 17),
               ),
               ButtonSegment(
                 value: _HistoryFilter.created,
-                label: Text('Created'),
-                icon: Icon(Icons.edit_note_rounded),
+                label: Text(
+                  'Created',
+                  maxLines: 1,
+                  softWrap: false,
+                  style: TextStyle(fontSize: 12.5),
+                ),
+                icon: Icon(Icons.edit_note_rounded, size: 17),
               ),
               ButtonSegment(
                 value: _HistoryFilter.saved,
-                label: Text('Saved'),
-                icon: Icon(Icons.bookmark_border_rounded),
+                label: Text(
+                  'Saved',
+                  maxLines: 1,
+                  softWrap: false,
+                  style: TextStyle(fontSize: 12.5),
+                ),
+                icon: Icon(Icons.bookmark_border_rounded, size: 17),
               ),
             ],
             selected: {_historyFilter},

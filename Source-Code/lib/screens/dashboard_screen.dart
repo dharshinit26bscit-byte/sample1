@@ -212,7 +212,6 @@ class DashboardScreen extends StatelessWidget {
                     spacing: 8,
                     runSpacing: 8,
                     crossAxisAlignment: WrapCrossAlignment.center,
-                    alignment: WrapAlignment.spaceBetween,
                     children: [
                       Text(
                         'Discover Polls',
@@ -221,69 +220,62 @@ class DashboardScreen extends StatelessWidget {
                           color: PollivaColors.inkIndigo,
                         ),
                       ),
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          ActionChip(
-                            onPressed: () {
-                              Navigator.of(context).push(
-                                MaterialPageRoute<void>(
-                                  builder: (_) =>
-                                      ComparePollsScreen(store: store),
-                                ),
-                              );
-                            },
-                            avatar: const Icon(
-                              Icons.compare_arrows_rounded,
-                              size: 16,
-                              color: PollivaColors.electricBlue,
+                      ActionChip(
+                        onPressed: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => ComparePollsScreen(store: store),
                             ),
-                            label: const Text(
-                              'Compare',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                                color: PollivaColors.electricBlue,
-                              ),
-                            ),
-                            backgroundColor: PollivaColors.pureWhite,
-                            side: const BorderSide(
-                              color: PollivaColors.borderViolet,
-                            ),
+                          );
+                        },
+                        avatar: const Icon(
+                          Icons.compare_arrows_rounded,
+                          size: 16,
+                          color: PollivaColors.electricBlue,
+                        ),
+                        label: const Text(
+                          'Compare',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: PollivaColors.electricBlue,
                           ),
-                          const SizedBox(width: 6),
-                          ActionChip(
-                            onPressed: () =>
-                                store.setLiveUpdates(!store.liveUpdatesEnabled),
-                            avatar: Icon(
-                              store.liveUpdatesEnabled
-                                  ? Icons.sensors_rounded
-                                  : Icons.sensors_off_rounded,
-                              size: 16,
-                              color: store.liveUpdatesEnabled
-                                  ? const Color(0xFF16A34A)
-                                  : PollivaColors.mutedSlate,
-                            ),
-                            label: Text(
-                              store.liveUpdatesEnabled ? 'Live ON' : 'Live OFF',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                                color: store.liveUpdatesEnabled
-                                    ? const Color(0xFF15803D)
-                                    : PollivaColors.mutedSlate,
-                              ),
-                            ),
-                            backgroundColor: store.liveUpdatesEnabled
-                                ? const Color(0xFFDCFCE7)
-                                : PollivaColors.pureWhite,
-                            side: BorderSide(
-                              color: store.liveUpdatesEnabled
-                                  ? const Color(0xFF86EFAC)
-                                  : PollivaColors.borderViolet,
-                            ),
+                        ),
+                        backgroundColor: PollivaColors.pureWhite,
+                        side: const BorderSide(
+                          color: PollivaColors.borderViolet,
+                        ),
+                      ),
+                      ActionChip(
+                        onPressed: () =>
+                            store.setLiveUpdates(!store.liveUpdatesEnabled),
+                        avatar: Icon(
+                          store.liveUpdatesEnabled
+                              ? Icons.sensors_rounded
+                              : Icons.sensors_off_rounded,
+                          size: 16,
+                          color: store.liveUpdatesEnabled
+                              ? const Color(0xFF16A34A)
+                              : PollivaColors.mutedSlate,
+                        ),
+                        label: Text(
+                          store.liveUpdatesEnabled ? 'Live ON' : 'Live OFF',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: store.liveUpdatesEnabled
+                                ? const Color(0xFF15803D)
+                                : PollivaColors.mutedSlate,
                           ),
-                        ],
+                        ),
+                        backgroundColor: store.liveUpdatesEnabled
+                            ? const Color(0xFFDCFCE7)
+                            : PollivaColors.pureWhite,
+                        side: BorderSide(
+                          color: store.liveUpdatesEnabled
+                              ? const Color(0xFF86EFAC)
+                              : PollivaColors.borderViolet,
+                        ),
                       ),
                     ],
                   ),
