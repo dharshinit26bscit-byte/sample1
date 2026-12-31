@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
 import 'providers/auth_store.dart';
+import 'providers/decision_board_store.dart';
 import 'providers/poll_store.dart';
 import 'screens/create_poll_screen.dart';
 import 'screens/dashboard_screen.dart';
+import 'screens/decision_board_screen.dart';
 import 'screens/explore_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/opinion_map_screen.dart';
@@ -26,6 +28,7 @@ class PollivaApp extends StatefulWidget {
 class _PollivaAppState extends State<PollivaApp> {
   final PollStore _store = PollStore();
   final AuthStore _authStore = AuthStore();
+  final DecisionBoardStore _decisionBoardStore = DecisionBoardStore();
 
   late bool _showingSplash = widget.showSplash;
   bool _showRegister = false;
@@ -41,6 +44,7 @@ class _PollivaAppState extends State<PollivaApp> {
   void dispose() {
     _store.dispose();
     _authStore.dispose();
+    _decisionBoardStore.dispose();
     super.dispose();
   }
 
@@ -83,6 +87,16 @@ class _PollivaAppState extends State<PollivaApp> {
         store: _store,
         authStore: _authStore,
         onCreatePoll: () => setState(() => _selectedIndex = 3),
+        onOpenDecisionBoard: () {
+          Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => DecisionBoardScreen(
+                boardStore: _decisionBoardStore,
+                authStore: _authStore,
+              ),
+            ),
+          );
+        },
       ),
       ExploreScreen(
         store: _store,

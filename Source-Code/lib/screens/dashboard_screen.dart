@@ -16,11 +16,13 @@ class DashboardScreen extends StatelessWidget {
     required this.store,
     this.authStore,
     required this.onCreatePoll,
+    this.onOpenDecisionBoard,
   });
 
   final PollStore store;
   final AuthStore? authStore;
   final VoidCallback onCreatePoll;
+  final VoidCallback? onOpenDecisionBoard;
 
   @override
   Widget build(BuildContext context) {
@@ -55,9 +57,13 @@ class DashboardScreen extends StatelessWidget {
                       enabled: isAnon,
                       onChanged: authStore!.setAnonymousMode,
                     ),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 12),
                   ] else
                     const SizedBox(height: 6),
+                  if (onOpenDecisionBoard != null) ...[
+                    _DecisionBoardBanner(onTap: onOpenDecisionBoard!),
+                    const SizedBox(height: 14),
+                  ],
                   _FeaturedHeroCard(
                     poll: featured,
                     onQuickVote: () => store.vote(
@@ -351,6 +357,72 @@ class _PollivaHeader extends StatelessWidget {
           label: const Text('New Poll'),
         ),
       ],
+    );
+  }
+}
+
+class _DecisionBoardBanner extends StatelessWidget {
+  const _DecisionBoardBanner({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(18),
+      child: Ink(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: BoxDecoration(
+          gradient: PollivaColors.softSurfaceGradient,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: PollivaColors.borderViolet),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                gradient: PollivaColors.brandGradient,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Icon(
+                Icons.account_balance_outlined,
+                color: PollivaColors.pureWhite,
+                size: 20,
+              ),
+            ),
+            const SizedBox(width: 12),
+            const Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Community Decision Board',
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w800,
+                      color: PollivaColors.inkIndigo,
+                    ),
+                  ),
+                  Text(
+                    'Vote on local problems, facilities, events & ideas',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      color: PollivaColors.mutedSlate,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(
+              Icons.chevron_right_rounded,
+              color: PollivaColors.royalPurple,
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
