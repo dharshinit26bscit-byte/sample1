@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/poll.dart';
+import '../providers/admin_store.dart';
 import '../providers/auth_store.dart';
 import '../providers/decision_board_store.dart';
 import '../providers/poll_store.dart';
@@ -10,6 +11,7 @@ import '../services/trust_score_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/poll_card.dart';
 import '../widgets/poll_discussion_sheet.dart';
+import 'admin_dashboard_screen.dart';
 import 'leaderboard_screen.dart';
 
 enum _HistoryFilter { voted, created, saved }
@@ -23,6 +25,7 @@ class ProfileScreen extends StatefulWidget {
     required this.authStore,
     this.boardStore,
     this.settingsStore,
+    this.adminStore,
     this.onOpenVoiceAssistant,
   });
 
@@ -30,6 +33,7 @@ class ProfileScreen extends StatefulWidget {
   final AuthStore authStore;
   final DecisionBoardStore? boardStore;
   final SettingsStore? settingsStore;
+  final AdminStore? adminStore;
   final VoidCallback? onOpenVoiceAssistant;
 
   @override
@@ -545,6 +549,53 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
             const SizedBox(height: 16),
           ],
+          if (widget.adminStore != null) ...[
+            Card(
+              child: ListTile(
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => AdminDashboardScreen(
+                        adminStore: widget.adminStore!,
+                        pollStore: widget.store,
+                      ),
+                    ),
+                  );
+                },
+                leading: Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    color: PollivaColors.softViolet,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(
+                    Icons.admin_panel_settings_outlined,
+                    color: PollivaColors.royalPurple,
+                  ),
+                ),
+                title: const Text(
+                  'Admin Dashboard',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w800,
+                    color: PollivaColors.inkIndigo,
+                  ),
+                ),
+                subtitle: Text(
+                  '${widget.adminStore!.pendingReportCount} pending reports · Manage users & categories',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: PollivaColors.mutedSlate,
+                  ),
+                ),
+                trailing: const Icon(
+                  Icons.chevron_right_rounded,
+                  color: PollivaColors.royalPurple,
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+          ],
           Card(
             child: ListTile(
               onTap: () {
@@ -595,6 +646,53 @@ class _ProfileScreenState extends State<ProfileScreen> {
             _SettingsAccessibilityCard(
               settingsStore: widget.settingsStore!,
               onOpenVoiceAssistant: widget.onOpenVoiceAssistant,
+            ),
+            const SizedBox(height: 16),
+          ],
+          if (widget.adminStore != null) ...[
+            Card(
+              child: ListTile(
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => AdminDashboardScreen(
+                        adminStore: widget.adminStore!,
+                        pollStore: widget.store,
+                      ),
+                    ),
+                  );
+                },
+                leading: Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    color: PollivaColors.softViolet,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(
+                    Icons.admin_panel_settings_outlined,
+                    color: PollivaColors.royalPurple,
+                  ),
+                ),
+                title: const Text(
+                  'Admin Dashboard',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w800,
+                    color: PollivaColors.inkIndigo,
+                  ),
+                ),
+                subtitle: Text(
+                  '${widget.adminStore!.pendingReportCount} pending reports · Manage users & categories',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: PollivaColors.mutedSlate,
+                  ),
+                ),
+                trailing: const Icon(
+                  Icons.chevron_right_rounded,
+                  color: PollivaColors.royalPurple,
+                ),
+              ),
             ),
             const SizedBox(height: 16),
           ],

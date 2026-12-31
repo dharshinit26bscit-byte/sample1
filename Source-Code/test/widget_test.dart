@@ -1,66 +1,50 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:rainwater_calculator/providers/settings_store.dart';
+import 'package:rainwater_calculator/providers/admin_store.dart';
+import 'package:rainwater_calculator/providers/poll_store.dart';
+import 'package:rainwater_calculator/screens/admin_dashboard_screen.dart';
 import 'package:rainwater_calculator/theme/app_theme.dart';
-import 'package:rainwater_calculator/widgets/voice_assistant_sheet.dart';
 
 void main() {
   testWidgets(
-      'Polliva supports dark/light mode, adjustable font size, multilingual UI, and voice assistant',
+      'Polliva AdminDashboardScreen manages users, reports, discussions, categories, and activity',
       (tester) async {
-    final settingsStore = SettingsStore();
+    final adminStore = AdminStore();
+    final pollStore = PollStore();
 
     await tester.pumpWidget(
-      AnimatedBuilder(
-        animation: settingsStore,
-        builder: (context, _) {
-          return MaterialApp(
-            theme: AppTheme.light,
-            darkTheme: AppTheme.dark,
-            themeMode: settingsStore.themeMode,
-            home: Scaffold(
-              body: Builder(
-                builder: (context) => Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(settingsStore.strings.home),
-                      ElevatedButton(
-                        onPressed: () => showVoiceAssistantSheet(
-                          context,
-                          settingsStore: settingsStore,
-                          onNavigateTab: (_) {},
-                        ),
-                        child: const Text('Open Assistant'),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          );
-        },
+      MaterialApp(
+        theme: AppTheme.light,
+        home: AdminDashboardScreen(
+          adminStore: adminStore,
+          pollStore: pollStore,
+        ),
       ),
     );
 
-    expect(find.text('Home'), findsOneWidget);
-    expect(settingsStore.themeMode, ThemeMode.light);
+    expect(find.text('Admin Dashboard'), findsOneWidget);
+    expect(find.text('Application Activity Log'), findsOneWidget);
 
-    await settingsStore.setFontScale(1.2);
-    expect(settingsStore.fontScale, 1.2);
-
-    await tester.tap(find.text('Open Assistant'));
+    await tester.tap(find.text('Users'));
     await tester.pumpAndSettle();
-
-    expect(find.text('Polliva Voice Assistant'), findsOneWidget);
-    await tester.tap(find.text('Dark Mode'));
+    expect(find.text('Suspend'), findsWidgets);
+    await tester.tap(find.text('Suspend').first);
     await tester.pumpAndSettle();
-    expect(settingsStore.themeMode, ThemeMode.dark);
+    expect(find.text('Restore'), findsOneWidget);
 
-    await tester.tap(find.text('Switch to Tamil'));
+    await tester.tap(find.text('Reports'));
     await tester.pumpAndSettle();
-    expect(settingsStore.language, AppLanguage.tamil);
-    expect(settingsStore.strings.home, 'முகப்பு');
+    expect(find.text('Approve'), findsWidgets);
+    await tester.tap(find.text('Approve').first);
+    await tester.pumpAndSettle();
+    expect(adminStore.pendingReportCount, 1);
+
+    await tester.tap(find.text('Categories'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Sustainability');
+    await tester.tap(find.text('Add'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sustainability'), findsOneWidget);
   });
 }

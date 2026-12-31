@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'providers/admin_store.dart';
 import 'providers/auth_store.dart';
 import 'providers/decision_board_store.dart';
 import 'providers/notification_store.dart';
@@ -35,6 +36,7 @@ class _PollivaAppState extends State<PollivaApp> {
   final DecisionBoardStore _decisionBoardStore = DecisionBoardStore();
   final NotificationStore _notificationStore = NotificationStore();
   final SettingsStore _settingsStore = SettingsStore();
+  final AdminStore _adminStore = AdminStore();
 
   late bool _showingSplash = widget.showSplash;
   bool _showRegister = false;
@@ -54,6 +56,7 @@ class _PollivaAppState extends State<PollivaApp> {
     _decisionBoardStore.dispose();
     _notificationStore.dispose();
     _settingsStore.dispose();
+    _adminStore.dispose();
     super.dispose();
   }
 
@@ -155,6 +158,7 @@ class _PollivaAppState extends State<PollivaApp> {
         authStore: _authStore,
         boardStore: _decisionBoardStore,
         settingsStore: _settingsStore,
+        adminStore: _adminStore,
         onOpenVoiceAssistant: () => showVoiceAssistantSheet(
           context,
           settingsStore: _settingsStore,
@@ -223,6 +227,7 @@ class _PollivaAppState extends State<PollivaApp> {
         _decisionBoardStore,
         _notificationStore,
         _settingsStore,
+        _adminStore,
       ]),
       builder: (context, _) {
         return MaterialApp(

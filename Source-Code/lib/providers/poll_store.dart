@@ -162,6 +162,48 @@ class PollStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  void addCustomCategory(String name) {
+    final clean = name.trim();
+    if (clean.isEmpty) return;
+    if (!_customCategories
+        .any((c) => c.toLowerCase() == clean.toLowerCase())) {
+      _customCategories.add(clean);
+      notifyListeners();
+    }
+  }
+
+  void removeCustomCategory(String name) {
+    _customCategories.remove(name);
+    if (_selectedCustomCategory == name) {
+      _selectedCustomCategory = null;
+    }
+    notifyListeners();
+  }
+
+  void removePoll(String pollId) {
+    _polls.removeWhere((p) => p.id == pollId);
+    notifyListeners();
+  }
+
+  void removeComment({
+    required String pollId,
+    required String commentId,
+  }) {
+    final index = _polls.indexWhere((p) => p.id == pollId);
+    if (index == -1) return;
+    final poll = _polls[index];
+    final updated = poll.comments
+        .where((c) => c.id != commentId)
+        .map(
+          (c) => c.copyWith(
+            replies: c.replies.where((r) => r.id != commentId).toList(),
+          ),
+        )
+        .toList();
+    _polls[index] = poll.copyWith(comments: updated);
+    notifyListeners();
+  }
+
   PollReliabilityReport reliabilityFor(Poll poll) =>
       _verificationService.evaluatePoll(poll);
 
