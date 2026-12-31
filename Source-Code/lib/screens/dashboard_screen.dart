@@ -4,6 +4,7 @@ import '../models/poll.dart';
 import '../providers/auth_store.dart';
 import '../providers/poll_store.dart';
 import '../theme/app_theme.dart';
+import '../widgets/live_poll_chart.dart';
 import '../widgets/poll_card.dart';
 
 /// Main Home feed screen for Polliva.
@@ -59,12 +60,48 @@ class DashboardScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 20),
-                  Text(
-                    'Discover Polls',
-                    style: textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      color: PollivaColors.inkIndigo,
-                    ),
+                  Row(
+                    children: [
+                      Text(
+                        'Discover Polls',
+                        style: textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w800,
+                          color: PollivaColors.inkIndigo,
+                        ),
+                      ),
+                      const Spacer(),
+                      ActionChip(
+                        onPressed: () =>
+                            store.setLiveUpdates(!store.liveUpdatesEnabled),
+                        avatar: Icon(
+                          store.liveUpdatesEnabled
+                              ? Icons.sensors_rounded
+                              : Icons.sensors_off_rounded,
+                          size: 16,
+                          color: store.liveUpdatesEnabled
+                              ? const Color(0xFF16A34A)
+                              : PollivaColors.mutedSlate,
+                        ),
+                        label: Text(
+                          store.liveUpdatesEnabled ? 'Live ON' : 'Live OFF',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: store.liveUpdatesEnabled
+                                ? const Color(0xFF15803D)
+                                : PollivaColors.mutedSlate,
+                          ),
+                        ),
+                        backgroundColor: store.liveUpdatesEnabled
+                            ? const Color(0xFFDCFCE7)
+                            : PollivaColors.pureWhite,
+                        side: BorderSide(
+                          color: store.liveUpdatesEnabled
+                              ? const Color(0xFF86EFAC)
+                              : PollivaColors.borderViolet,
+                        ),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 12),
                   _CategoryFilterRow(
@@ -138,6 +175,12 @@ class DashboardScreen extends StatelessWidget {
                       anonymous: isAnon,
                     ),
                     onToggleBookmark: () => store.toggleBookmark(poll.id),
+                    onOpenLiveCharts: () => showLivePollResultsSheet(
+                      context,
+                      store: store,
+                      pollId: poll.id,
+                      isAnonymousMode: isAnon,
+                    ),
                   );
                 },
               ),

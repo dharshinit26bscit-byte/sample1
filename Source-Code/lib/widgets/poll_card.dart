@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/poll.dart';
 import '../theme/app_theme.dart';
+import 'live_poll_chart.dart';
 
 /// Renders an option's image thumbnail (supports curated `preset:` cards and network URLs).
 class OptionImageThumbnail extends StatelessWidget {
@@ -106,12 +107,14 @@ class PollCard extends StatelessWidget {
     required this.poll,
     required this.onVote,
     required this.onToggleBookmark,
+    this.onOpenLiveCharts,
     this.isAnonymousMode = false,
   });
 
   final Poll poll;
   final ValueChanged<String> onVote;
   final VoidCallback onToggleBookmark;
+  final VoidCallback? onOpenLiveCharts;
   final bool isAnonymousMode;
 
   @override
@@ -176,13 +179,14 @@ class PollCard extends StatelessWidget {
               ),
             ],
             const SizedBox(height: 14),
-            for (final option in poll.options) ...[
+            for (var i = 0; i < poll.options.length; i++) ...[
               _PollOptionTile(
-                option: option,
-                percentage: poll.percentageFor(option),
-                isSelected: poll.selectedOptionId == option.id,
+                option: poll.options[i],
+                accentColor: optionChartColor(i),
+                percentage: poll.percentageFor(poll.options[i]),
+                isSelected: poll.selectedOptionId == poll.options[i].id,
                 showResults: poll.hasVoted,
-                onTap: () => onVote(option.id),
+                onTap: () => onVote(poll.options[i].id),
               ),
               const SizedBox(height: 10),
             ],
@@ -271,6 +275,19 @@ class PollCard extends StatelessWidget {
                     ),
                   ),
                 const Spacer(),
+                if (onOpenLiveCharts != null)
+                  TextButton.icon(
+                    onPressed: onOpenLiveCharts,
+                    style: TextButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      foregroundColor: PollivaColors.royalPurple,
+                    ),
+                    icon: const Icon(Icons.pie_chart_outline_rounded, size: 17),
+                    label: const Text(
+                      'Live Charts',
+                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+                    ),
+                  ),
                 IconButton(
                   onPressed: onToggleBookmark,
                   tooltip: poll.isBookmarked ? 'Remove bookmark' : 'Save poll',
@@ -357,6 +374,7 @@ class _CategoryBadge extends StatelessWidget {
 class _PollOptionTile extends StatelessWidget {
   const _PollOptionTile({
     required this.option,
+    required this.accentColor,
     required this.percentage,
     required this.isSelected,
     required this.showResults,
@@ -364,6 +382,7 @@ class _PollOptionTile extends StatelessWidget {
   });
 
   final PollOption option;
+  final Color accentColor;
   final double percentage;
   final bool isSelected;
   final bool showResults;
@@ -405,22 +424,16 @@ class _PollOptionTile extends StatelessWidget {
                           duration: const Duration(milliseconds: 350),
                           curve: Curves.easeOutCubic,
                           decoration: BoxDecoration(
-                            gradient: isSelected
-                                ? LinearGradient(
-                                    colors: [
-                                      PollivaColors.royalPurple
-                                          .withValues(alpha: 0.22),
-                                      PollivaColors.electricBlue
-                                          .withValues(alpha: 0.18),
-                                    ],
-                                  )
-                                : LinearGradient(
-                                    colors: [
-                                      PollivaColors.softViolet
-                                          .withValues(alpha: 0.9),
-                                      PollivaColors.mistViolet,
-                                    ],
-                                  ),
+                            gradient: LinearGradient(
+                              colors: [
+                                accentColor.withValues(
+                                  alpha: isSelected ? 0.25 : 0.14,
+                                ),
+                                accentColor.withValues(
+                                  alpha: isSelected ? 0.14 : 0.06,
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),

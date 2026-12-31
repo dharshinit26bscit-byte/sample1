@@ -1,22 +1,76 @@
+import 'dart:async';
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 
 import '../models/poll.dart';
 
-/// In-memory state store managing polls, voting, bookmarks, custom categories, and filtering.
+/// In-memory state store managing polls, voting, bookmarks, custom categories,
+/// filtering, and real-time vote updates.
 class PollStore extends ChangeNotifier {
   PollStore() : _polls = _initialPolls();
 
   final List<Poll> _polls;
   final List<String> _customCategories = [];
+  final Random _random = Random();
+  Timer? _liveTimer;
+  bool _liveUpdatesEnabled = false;
   PollCategory _selectedCategory = PollCategory.all;
   String? _selectedCustomCategory;
   String _searchQuery = '';
 
   List<Poll> get allPolls => List.unmodifiable(_polls);
   List<String> get customCategories => List.unmodifiable(_customCategories);
+  bool get liveUpdatesEnabled => _liveUpdatesEnabled;
   PollCategory get selectedCategory => _selectedCategory;
   String? get selectedCustomCategory => _selectedCustomCategory;
   String get searchQuery => _searchQuery;
+
+  @override
+  void dispose() {
+    _liveTimer?.cancel();
+    super.dispose();
+  }
+
+  /// Toggles real-time incoming vote simulation on active polls.
+  void setLiveUpdates(bool enabled) {
+    if (_liveUpdatesEnabled == enabled) return;
+    _liveUpdatesEnabled = enabled;
+    _liveTimer?.cancel();
+    if (enabled) {
+      _liveTimer = Timer.periodic(
+        const Duration(seconds: 2),
+        (_) => _simulateIncomingVote(),
+      );
+    }
+    notifyListeners();
+  }
+
+  void _simulateIncomingVote() {
+    if (_polls.isEmpty) return;
+    final pollIndex = _random.nextInt(_polls.length);
+    final poll = _polls[pollIndex];
+    if (poll.options.isEmpty) return;
+
+    final optionIndex = _random.nextInt(poll.options.length);
+    final updatedOptions = <PollOption>[
+      for (var i = 0; i < poll.options.length; i++)
+        i == optionIndex
+            ? poll.options[i].copyWith(votes: poll.options[i].votes + 1)
+            : poll.options[i],
+    ];
+
+    _polls[pollIndex] = poll.copyWith(
+      options: updatedOptions,
+      anonymousVotesCount: poll.allowAnonymous && _random.nextBool()
+          ? poll.anonymousVotesCount + 1
+          : poll.anonymousVotesCount,
+    );
+    notifyListeners();
+  }
+
+  /// Triggers an immediate live vote tick (useful for instant feedback/testing).
+  void simulateVoteTick() => _simulateIncomingVote();
 
   Poll get featuredPoll => _polls.firstWhere(
         (poll) => poll.isFeatured,
