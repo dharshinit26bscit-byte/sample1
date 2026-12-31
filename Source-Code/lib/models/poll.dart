@@ -1,0 +1,109 @@
+import 'package:flutter/material.dart';
+
+/// Categories available for Polliva polls.
+enum PollCategory {
+  all('All', Icons.auto_awesome_rounded),
+  tech('Tech', Icons.memory_rounded),
+  design('Design', Icons.palette_outlined),
+  campus('Campus', Icons.school_outlined),
+  product('Product', Icons.rocket_launch_outlined),
+  lifestyle('Lifestyle', Icons.coffee_outlined);
+
+  const PollCategory(this.label, this.icon);
+
+  final String label;
+  final IconData icon;
+}
+
+/// A single selectable choice inside a [Poll].
+class PollOption {
+  const PollOption({
+    required this.id,
+    required this.label,
+    required this.votes,
+  });
+
+  final String id;
+  final String label;
+  final int votes;
+
+  PollOption copyWith({
+    String? id,
+    String? label,
+    int? votes,
+  }) {
+    return PollOption(
+      id: id ?? this.id,
+      label: label ?? this.label,
+      votes: votes ?? this.votes,
+    );
+  }
+}
+
+/// Represents a live community poll in Polliva.
+class Poll {
+  const Poll({
+    required this.id,
+    required this.question,
+    required this.authorName,
+    required this.authorHandle,
+    required this.category,
+    required this.timeRemaining,
+    required this.options,
+    this.selectedOptionId,
+    this.isBookmarked = false,
+    this.isFeatured = false,
+    this.createdByMe = false,
+  });
+
+  final String id;
+  final String question;
+  final String authorName;
+  final String authorHandle;
+  final PollCategory category;
+  final String timeRemaining;
+  final List<PollOption> options;
+  final String? selectedOptionId;
+  final bool isBookmarked;
+  final bool isFeatured;
+  final bool createdByMe;
+
+  int get totalVotes => options.fold<int>(0, (sum, item) => sum + item.votes);
+
+  bool get hasVoted => selectedOptionId != null;
+
+  double percentageFor(PollOption option) {
+    if (totalVotes == 0) return 0;
+    return option.votes / totalVotes;
+  }
+
+  Poll copyWith({
+    String? id,
+    String? question,
+    String? authorName,
+    String? authorHandle,
+    PollCategory? category,
+    String? timeRemaining,
+    List<PollOption>? options,
+    String? selectedOptionId,
+    bool clearSelectedOption = false,
+    bool? isBookmarked,
+    bool? isFeatured,
+    bool? createdByMe,
+  }) {
+    return Poll(
+      id: id ?? this.id,
+      question: question ?? this.question,
+      authorName: authorName ?? this.authorName,
+      authorHandle: authorHandle ?? this.authorHandle,
+      category: category ?? this.category,
+      timeRemaining: timeRemaining ?? this.timeRemaining,
+      options: options ?? this.options,
+      selectedOptionId:
+          clearSelectedOption ? null : (selectedOptionId ?? this.selectedOptionId),
+      isBookmarked: isBookmarked ?? this.isBookmarked,
+      isFeatured: isFeatured ?? this.isFeatured,
+      createdByMe: createdByMe ?? this.createdByMe,
+    );
+  }
+}

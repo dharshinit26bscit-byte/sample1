@@ -1,0 +1,395 @@
+import 'package:flutter/material.dart';
+
+import '../models/poll.dart';
+import '../providers/poll_store.dart';
+import '../theme/app_theme.dart';
+import '../widgets/poll_card.dart';
+
+/// Main Home feed screen for Polliva.
+class DashboardScreen extends StatelessWidget {
+  const DashboardScreen({
+    super.key,
+    required this.store,
+    required this.onCreatePoll,
+  });
+
+  final PollStore store;
+  final VoidCallback onCreatePoll;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final polls = store.filteredPolls;
+    final featured = store.featuredPoll;
+
+    return SafeArea(
+      child: CustomScrollView(
+        slivers: [
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+            sliver: SliverToBoxAdapter(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _PollivaHeader(onCreatePoll: onCreatePoll),
+                  const SizedBox(height: 18),
+                  _SearchField(
+                    value: store.searchQuery,
+                    onChanged: store.setSearchQuery,
+                  ),
+                  const SizedBox(height: 18),
+                  _FeaturedHeroCard(
+                    poll: featured,
+                    onQuickVote: () => store.vote(featured.id, featured.options.first.id),
+                  ),
+                  const SizedBox(height: 20),
+                  Text(
+                    'Discover Polls',
+                    style: textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      color: PollivaColors.inkIndigo,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  _CategoryFilterRow(
+                    selected: store.selectedCategory,
+                    onSelect: store.setCategory,
+                  ),
+                  const SizedBox(height: 16),
+                ],
+              ),
+            ),
+          ),
+          if (polls.isEmpty)
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(32),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: const BoxDecoration(
+                          color: PollivaColors.softViolet,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.poll_outlined,
+                          size: 36,
+                          color: PollivaColors.royalPurple,
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      Text(
+                        'No matching polls',
+                        style: textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: PollivaColors.inkIndigo,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Try another category or create your own poll.',
+                        textAlign: TextAlign.center,
+                        style: textTheme.bodyMedium?.copyWith(
+                          color: PollivaColors.mutedSlate,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            )
+          else
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
+              sliver: SliverList.separated(
+                itemCount: polls.length,
+                separatorBuilder: (_, _) => const SizedBox(height: 14),
+                itemBuilder: (context, index) {
+                  final poll = polls[index];
+                  return PollCard(
+                    poll: poll,
+                    onVote: (optionId) => store.vote(poll.id, optionId),
+                    onToggleBookmark: () => store.toggleBookmark(poll.id),
+                  );
+                },
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PollivaHeader extends StatelessWidget {
+  const _PollivaHeader({required this.onCreatePoll});
+
+  final VoidCallback onCreatePoll;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+
+    return Row(
+      children: [
+        Container(
+          width: 42,
+          height: 42,
+          decoration: BoxDecoration(
+            gradient: PollivaColors.brandGradient,
+            borderRadius: BorderRadius.circular(14),
+            boxShadow: [
+              BoxShadow(
+                color: PollivaColors.royalPurple.withValues(alpha: 0.28),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: const Icon(
+            Icons.equalizer_rounded,
+            color: PollivaColors.pureWhite,
+            size: 24,
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Polliva',
+                style: textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: PollivaColors.inkIndigo,
+                  letterSpacing: -0.4,
+                ),
+              ),
+              Text(
+                'Live community decisions',
+                style: textTheme.bodySmall?.copyWith(
+                  color: PollivaColors.mutedSlate,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+        ),
+        FilledButton.icon(
+          onPressed: onCreatePoll,
+          style: FilledButton.styleFrom(
+            backgroundColor: PollivaColors.royalPurple,
+            foregroundColor: PollivaColors.pureWhite,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+            ),
+          ),
+          icon: const Icon(Icons.add_rounded, size: 18),
+          label: const Text('New Poll'),
+        ),
+      ],
+    );
+  }
+}
+
+class _SearchField extends StatelessWidget {
+  const _SearchField({
+    required this.value,
+    required this.onChanged,
+  });
+
+  final String value;
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return TextField(
+      onChanged: onChanged,
+      decoration: InputDecoration(
+        hintText: 'Search polls, topics, or creators...',
+        hintStyle: const TextStyle(color: PollivaColors.mutedSlate, fontSize: 14),
+        prefixIcon: const Icon(
+          Icons.search_rounded,
+          color: PollivaColors.royalPurple,
+        ),
+        suffixIcon: value.isNotEmpty
+            ? IconButton(
+                onPressed: () => onChanged(''),
+                icon: const Icon(Icons.close_rounded, size: 18),
+              )
+            : null,
+      ),
+    );
+  }
+}
+
+class _FeaturedHeroCard extends StatelessWidget {
+  const _FeaturedHeroCard({
+    required this.poll,
+    required this.onQuickVote,
+  });
+
+  final Poll poll;
+  final VoidCallback onQuickVote;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        gradient: PollivaColors.brandGradient,
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [
+          BoxShadow(
+            color: PollivaColors.electricBlue.withValues(alpha: 0.24),
+            blurRadius: 20,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(
+                  color: PollivaColors.pureWhite.withValues(alpha: 0.18),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.bolt_rounded,
+                      size: 14,
+                      color: PollivaColors.pureWhite,
+                    ),
+                    SizedBox(width: 4),
+                    Text(
+                      'FEATURED POLL',
+                      style: TextStyle(
+                        color: PollivaColors.pureWhite,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.8,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Spacer(),
+              Text(
+                '${poll.totalVotes} votes',
+                style: TextStyle(
+                  color: PollivaColors.pureWhite.withValues(alpha: 0.88),
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Text(
+            poll.question,
+            style: const TextStyle(
+              color: PollivaColors.pureWhite,
+              fontSize: 19,
+              fontWeight: FontWeight.w800,
+              height: 1.3,
+            ),
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              FilledButton(
+                onPressed: onQuickVote,
+                style: FilledButton.styleFrom(
+                  backgroundColor: PollivaColors.pureWhite,
+                  foregroundColor: PollivaColors.royalPurple,
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                child: Text(
+                  poll.hasVoted ? 'Voted ✓' : 'Vote Top Choice',
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Text(
+                poll.timeRemaining,
+                style: TextStyle(
+                  color: PollivaColors.pureWhite.withValues(alpha: 0.85),
+                  fontWeight: FontWeight.w600,
+                  fontSize: 13,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CategoryFilterRow extends StatelessWidget {
+  const _CategoryFilterRow({
+    required this.selected,
+    required this.onSelect,
+  });
+
+  final PollCategory selected;
+  final ValueChanged<PollCategory> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 40,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: PollCategory.values.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 8),
+        itemBuilder: (context, index) {
+          final category = PollCategory.values[index];
+          final isSelected = category == selected;
+          return ChoiceChip(
+            selected: isSelected,
+            onSelected: (_) => onSelect(category),
+            avatar: Icon(
+              category.icon,
+              size: 16,
+              color: isSelected
+                  ? PollivaColors.pureWhite
+                  : PollivaColors.royalPurple,
+            ),
+            label: Text(category.label),
+            showCheckmark: false,
+            selectedColor: PollivaColors.royalPurple,
+            backgroundColor: PollivaColors.pureWhite,
+            side: BorderSide(
+              color: isSelected
+                  ? PollivaColors.royalPurple
+                  : PollivaColors.borderViolet,
+            ),
+            labelStyle: TextStyle(
+              fontWeight: FontWeight.w600,
+              color: isSelected
+                  ? PollivaColors.pureWhite
+                  : PollivaColors.inkIndigo,
+            ),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
