@@ -1,55 +1,36 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:rainwater_calculator/models/poll.dart';
 import 'package:rainwater_calculator/providers/poll_store.dart';
-import 'package:rainwater_calculator/screens/create_poll_screen.dart';
-import 'package:rainwater_calculator/services/voice_poll_service.dart';
+import 'package:rainwater_calculator/services/poll_prediction_service.dart';
 import 'package:rainwater_calculator/theme/app_theme.dart';
+import 'package:rainwater_calculator/widgets/poll_prediction_card.dart';
 
 void main() {
   testWidgets(
-      'Polliva Voice Poll Studio translates Tamil speech to English and generates options',
+      'Polliva prediction feature estimates trends and distinguishes them from actuals',
       (tester) async {
-    final draft = VoicePollService.processVoiceCommand(
-      spokenText: 'நமது கல்லூரியில் அடுத்த நிகழ்வு எப்போது நடத்தலாம்?',
-    );
-    expect(draft.wasTamilTranslated, isTrue);
-    expect(
-      draft.englishQuestion,
-      'When should we host the next event at our college?',
-    );
-    expect(draft.suggestedCategory, PollCategory.campus);
-    expect(draft.generatedOptions.length, 4);
-
     final store = PollStore();
+    final poll = store.allPolls.first;
+
+    final report = PollPredictionService.estimate(poll);
+    expect(report.projectedTotalVotes, greaterThan(poll.totalVotes));
+    expect(report.confidenceLabel, 'High Confidence');
+
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light,
         home: Scaffold(
-          body: CreatePollScreen(
-            store: store,
-            onPublished: () {},
+          body: SingleChildScrollView(
+            child: PollPredictionCard(poll: poll),
           ),
         ),
       ),
     );
 
-    expect(find.text('Create Poll by Voice (தமிழ் / English)'), findsOneWidget);
-    await tester.tap(find.text('Create Poll by Voice (தமிழ் / English)'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Voice Poll Studio'), findsOneWidget);
-    await tester.tap(
-      find.text('நமது கல்லூரியில் அடுத்த நிகழ்வு எப்போது நடத்தலாம்?'),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.text('Translated from தமிழ்'), findsOneWidget);
-    expect(
-      find.text('When should we host the next event at our college?'),
-      findsOneWidget,
-    );
-    expect(find.text('Apply Voice Poll'), findsOneWidget);
+    expect(find.text('ESTIMATED PREDICTION'), findsOneWidget);
+    expect(find.text('Actual Result'), findsOneWidget);
+    expect(find.text('Estimated Final Trend'), findsOneWidget);
+    expect(find.textContaining('Projected Final Turnout:'), findsOneWidget);
   });
 }

@@ -7,6 +7,7 @@ import '../providers/poll_store.dart';
 import '../theme/app_theme.dart';
 import 'consensus_meter.dart';
 import 'poll_discussion_sheet.dart';
+import 'poll_prediction_card.dart';
 
 /// Vibrant colour palette for Polliva live charts and percentage bars.
 const List<Color> pollChartPalette = [
@@ -207,6 +208,8 @@ class _LivePollResultsSheetState extends State<_LivePollResultsSheet> {
                 ],
                 const SizedBox(height: 8),
                 ConsensusMeterCard(poll: poll),
+                const SizedBox(height: 14),
+                PollPredictionCard(poll: poll),
                 const SizedBox(height: 14),
                 OutlinedButton.icon(
                   onPressed: () {
