@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/poll.dart';
 import '../theme/app_theme.dart';
+import 'consensus_meter.dart';
 import 'live_poll_chart.dart';
 
 /// Renders an option's image thumbnail (supports curated `preset:` cards and network URLs).
@@ -191,6 +192,11 @@ class PollCard extends StatelessWidget {
               const SizedBox(height: 10),
             ],
             const SizedBox(height: 4),
+            ConsensusMiniBadge(
+              poll: poll,
+              onTap: onOpenLiveCharts,
+            ),
+            const SizedBox(height: 10),
             Row(
               children: [
                 Container(

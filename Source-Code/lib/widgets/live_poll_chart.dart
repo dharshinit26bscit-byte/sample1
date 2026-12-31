@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../models/poll.dart';
 import '../providers/poll_store.dart';
 import '../theme/app_theme.dart';
+import 'consensus_meter.dart';
 
 /// Vibrant colour palette for Polliva live charts and percentage bars.
 const List<Color> pollChartPalette = [
@@ -203,6 +204,8 @@ class _LivePollResultsSheetState extends State<_LivePollResultsSheet> {
                   ),
                   const SizedBox(height: 10),
                 ],
+                const SizedBox(height: 8),
+                ConsensusMeterCard(poll: poll),
               ],
             );
           },

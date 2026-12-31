@@ -4,6 +4,7 @@ import '../models/poll.dart';
 import '../providers/auth_store.dart';
 import '../providers/poll_store.dart';
 import '../theme/app_theme.dart';
+import '../widgets/consensus_meter.dart';
 import '../widgets/live_poll_chart.dart';
 import '../widgets/poll_card.dart';
 
@@ -130,6 +131,18 @@ class ExploreScreen extends StatelessWidget {
             },
           ),
           const SizedBox(height: 22),
+          if (sortedByVotes.isNotEmpty) ...[
+            Text(
+              'Community Consensus Pulse',
+              style: textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w800,
+                color: PollivaColors.inkIndigo,
+              ),
+            ),
+            const SizedBox(height: 10),
+            ConsensusMeterCard(poll: sortedByVotes.first),
+            const SizedBox(height: 22),
+          ],
           Text(
             'Top Voted Right Now',
             style: textTheme.titleMedium?.copyWith(

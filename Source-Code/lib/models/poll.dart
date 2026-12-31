@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 /// Categories available for Polliva polls.
@@ -117,6 +119,39 @@ class Poll {
   double percentageFor(PollOption option) {
     if (totalVotes == 0) return 0;
     return option.votes / totalVotes;
+  }
+
+  /// Measures community agreement from 0 (evenly split) to 100 (unanimous)
+  /// using normalized Shannon entropy across poll options.
+  int get consensusScore {
+    final total = totalVotes;
+    final k = options.length;
+    if (total == 0 || k < 2) return 0;
+
+    var entropy = 0.0;
+    for (final option in options) {
+      if (option.votes <= 0) continue;
+      final p = option.votes / total;
+      entropy -= p * math.log(p);
+    }
+    final maxEntropy = math.log(k);
+    if (maxEntropy <= 0) return 0;
+    final normalized = (1.0 - (entropy / maxEntropy)).clamp(0.0, 1.0);
+    return (normalized * 100).round();
+  }
+
+  String get consensusLabel {
+    if (totalVotes == 0) return 'Awaiting Votes';
+    final score = consensusScore;
+    if (score >= 80) return 'Strong Consensus';
+    if (score >= 55) return 'Growing Agreement';
+    if (score >= 30) return 'Mixed Views';
+    return 'Divided / Split';
+  }
+
+  PollOption? get leadingOption {
+    if (options.isEmpty) return null;
+    return options.reduce((a, b) => a.votes >= b.votes ? a : b);
   }
 
   Poll copyWith({
