@@ -11,6 +11,7 @@ import '../widgets/live_poll_chart.dart';
 import '../widgets/poll_card.dart';
 import '../widgets/poll_countdown_badge.dart';
 import '../widgets/poll_discussion_sheet.dart';
+import '../widgets/poll_integrity_sheet.dart';
 import 'compare_polls_screen.dart';
 import 'leaderboard_screen.dart';
 import 'local_discovery_screen.dart';
@@ -351,6 +352,11 @@ class DashboardScreen extends StatelessWidget {
                       store: store,
                       pollId: poll.id,
                       authStore: authStore,
+                    ),
+                    onOpenIntegrity: () => showPollIntegritySheet(
+                      context,
+                      store: store,
+                      pollId: poll.id,
                     ),
                   );
                 },

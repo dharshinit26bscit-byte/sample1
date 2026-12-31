@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../models/poll.dart';
 import '../services/firestore_location_service.dart';
+import '../services/vote_verification_service.dart';
 
 /// In-memory state store managing polls, voting, bookmarks, custom categories,
 /// filtering, and real-time vote updates.
@@ -14,6 +15,8 @@ class PollStore extends ChangeNotifier {
   final List<Poll> _polls;
   final List<String> _customCategories = [];
   final FirestoreLocationService _locationService = FirestoreLocationService();
+  final VoteVerificationService _verificationService =
+      VoteVerificationService();
   final Random _random = Random();
   Timer? _liveTimer;
   bool _liveUpdatesEnabled = false;
@@ -159,9 +162,32 @@ class PollStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  PollReliabilityReport reliabilityFor(Poll poll) =>
+      _verificationService.evaluatePoll(poll);
+
+  /// Attempts to record a vote for [voterKey] without switching options.
+  /// Returns `false` if blocked as a duplicate and updates audit findings.
+  bool recordVerifiedVoteOrBlockDuplicate(
+    String pollId, {
+    String voterKey = 'local_user',
+  }) {
+    final allowed = _verificationService.validateAndRecordVote(
+      pollId: pollId,
+      voterKey: voterKey,
+      isOptionSwitch: false,
+    );
+    notifyListeners();
+    return allowed;
+  }
+
   /// Casts or switches the user's vote on [pollId] for [optionId].
-  /// When [anonymous] is true (and the poll allows it), voter identity is hidden.
-  void vote(String pollId, String optionId, {bool anonymous = false}) {
+  /// Prevents duplicate votes and records audit telemetry for reliability.
+  void vote(
+    String pollId,
+    String optionId, {
+    bool anonymous = false,
+    String voterKey = 'local_user',
+  }) {
     final index = _polls.indexWhere((p) => p.id == pollId);
     if (index == -1) return;
 
@@ -170,6 +196,22 @@ class PollStore extends ChangeNotifier {
     final previousOptionId = poll.selectedOptionId;
     final useAnonymous = anonymous && poll.allowAnonymous;
     if (previousOptionId == optionId && poll.votedAnonymously == useAnonymous) {
+      _verificationService.validateAndRecordVote(
+        pollId: pollId,
+        voterKey: voterKey,
+        isOptionSwitch: false,
+      );
+      notifyListeners();
+      return;
+    }
+
+    final allowed = _verificationService.validateAndRecordVote(
+      pollId: pollId,
+      voterKey: voterKey,
+      isOptionSwitch: previousOptionId != null,
+    );
+    if (!allowed) {
+      notifyListeners();
       return;
     }
 

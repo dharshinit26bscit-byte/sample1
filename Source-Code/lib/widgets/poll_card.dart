@@ -111,6 +111,7 @@ class PollCard extends StatelessWidget {
     required this.onToggleBookmark,
     this.onOpenLiveCharts,
     this.onOpenDiscussion,
+    this.onOpenIntegrity,
     this.isAnonymousMode = false,
   });
 
@@ -119,6 +120,7 @@ class PollCard extends StatelessWidget {
   final VoidCallback onToggleBookmark;
   final VoidCallback? onOpenLiveCharts;
   final VoidCallback? onOpenDiscussion;
+  final VoidCallback? onOpenIntegrity;
   final bool isAnonymousMode;
 
   @override
@@ -197,9 +199,52 @@ class PollCard extends StatelessWidget {
               const SizedBox(height: 10),
             ],
             const SizedBox(height: 4),
-            ConsensusMiniBadge(
-              poll: poll,
-              onTap: onOpenLiveCharts,
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                ConsensusMiniBadge(
+                  poll: poll,
+                  onTap: onOpenLiveCharts,
+                ),
+                if (onOpenIntegrity != null)
+                  InkWell(
+                    onTap: onOpenIntegrity,
+                    borderRadius: BorderRadius.circular(20),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFEFF6FF),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: const Color(0xFFBFDBFE),
+                        ),
+                      ),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.verified_user_outlined,
+                            size: 13.5,
+                            color: PollivaColors.electricBlue,
+                          ),
+                          SizedBox(width: 4),
+                          Text(
+                            'Verify Integrity',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              color: PollivaColors.electricBlue,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
             ),
             const SizedBox(height: 10),
             Row(
