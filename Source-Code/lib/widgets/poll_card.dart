@@ -358,20 +358,25 @@ class PollCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 6),
-            Row(
+            Wrap(
+              spacing: 4,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              alignment: WrapAlignment.spaceBetween,
               children: [
                 if (onOpenDiscussion != null)
                   TextButton.icon(
                     onPressed: onOpenDiscussion,
                     style: TextButton.styleFrom(
                       visualDensity: VisualDensity.compact,
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
                       foregroundColor: PollivaColors.electricBlue,
                     ),
-                    icon: const Icon(Icons.forum_outlined, size: 17),
+                    icon: const Icon(Icons.forum_outlined, size: 16),
                     label: Text(
                       'Discuss (${poll.totalCommentCount})',
                       style: const TextStyle(
-                        fontSize: 12.5,
+                        fontSize: 12,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -381,15 +386,15 @@ class PollCard extends StatelessWidget {
                     onPressed: onOpenLiveCharts,
                     style: TextButton.styleFrom(
                       visualDensity: VisualDensity.compact,
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
                       foregroundColor: PollivaColors.royalPurple,
                     ),
-                    icon: const Icon(Icons.pie_chart_outline_rounded, size: 17),
+                    icon: const Icon(Icons.pie_chart_outline_rounded, size: 16),
                     label: const Text(
                       'Charts',
-                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
                     ),
                   ),
-                const Spacer(),
                 IconButton(
                   onPressed: onToggleBookmark,
                   tooltip: poll.isBookmarked ? 'Remove bookmark' : 'Save poll',

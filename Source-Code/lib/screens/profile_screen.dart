@@ -448,16 +448,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       size: 20,
                     ),
                     const SizedBox(width: 8),
-                    const Text(
-                      'COMMUNITY PARTICIPATION SCORE',
-                      style: TextStyle(
-                        color: PollivaColors.pureWhite,
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.9,
+                    const Expanded(
+                      child: Text(
+                        'COMMUNITY PARTICIPATION SCORE',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: PollivaColors.pureWhite,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.7,
+                        ),
                       ),
                     ),
-                    const Spacer(),
+                    const SizedBox(width: 8),
                     Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 10,
@@ -503,13 +507,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ),
                       ),
                     ),
-                    const Spacer(),
-                    Text(
-                      '${voted.length} votes · ${created.length} created · ${saved.length} saved',
-                      style: TextStyle(
-                        color: PollivaColors.pureWhite.withValues(alpha: 0.88),
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        '${voted.length} votes · ${created.length} created · ${saved.length} saved',
+                        textAlign: TextAlign.end,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: PollivaColors.pureWhite.withValues(alpha: 0.88),
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
                   ],

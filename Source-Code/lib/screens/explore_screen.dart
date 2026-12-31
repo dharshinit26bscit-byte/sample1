@@ -115,8 +115,16 @@ class _ExploreScreenState extends State<ExploreScreen> {
                     ),
                   );
                 },
-                icon: const Icon(Icons.compare_arrows_rounded, size: 18),
-                label: const Text('Compare'),
+                style: FilledButton.styleFrom(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                  visualDensity: VisualDensity.compact,
+                ),
+                icon: const Icon(Icons.compare_arrows_rounded, size: 17),
+                label: const Text(
+                  'Compare',
+                  style: TextStyle(fontSize: 12),
+                ),
               ),
             ],
           ),

@@ -1072,7 +1072,10 @@ class _FeaturedHeroCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
-          Row(
+          Wrap(
+            spacing: 12,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               FilledButton(
                 onPressed: poll.isClosed ? null : onQuickVote,
@@ -1091,7 +1094,6 @@ class _FeaturedHeroCard extends StatelessWidget {
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
               ),
-              const SizedBox(width: 12),
               PollCountdownBadge(
                 poll: poll,
                 onLightBackground: false,
