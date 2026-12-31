@@ -26,6 +26,7 @@ class DashboardScreen extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final polls = store.filteredPolls;
     final featured = store.featuredPoll;
+    final trendingTop = store.trendingPolls.take(3).toList();
     final isAnon = authStore?.anonymousMode ?? false;
 
     return SafeArea(
@@ -58,6 +59,46 @@ class DashboardScreen extends StatelessWidget {
                       featured.id,
                       featured.options.first.id,
                       anonymous: isAnon,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.local_fire_department_rounded,
+                        size: 20,
+                        color: PollivaColors.royalPurple,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        'Trending Now',
+                        style: textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w800,
+                          color: PollivaColors.inkIndigo,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    height: 132,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      itemCount: trendingTop.length,
+                      separatorBuilder: (_, _) => const SizedBox(width: 12),
+                      itemBuilder: (context, index) {
+                        final item = trendingTop[index];
+                        return _TrendingMiniCard(
+                          rank: index + 1,
+                          poll: item,
+                          onTap: () => showLivePollResultsSheet(
+                            context,
+                            store: store,
+                            pollId: item.id,
+                            isAnonymousMode: isAnon,
+                          ),
+                        );
+                      },
                     ),
                   ),
                   const SizedBox(height: 20),
@@ -266,6 +307,116 @@ class _PollivaHeader extends StatelessWidget {
           label: const Text('New Poll'),
         ),
       ],
+    );
+  }
+}
+
+class _TrendingMiniCard extends StatelessWidget {
+  const _TrendingMiniCard({
+    required this.rank,
+    required this.poll,
+    required this.onTap,
+  });
+
+  final int rank;
+  final Poll poll;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(18),
+      child: Ink(
+        width: 225,
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          gradient: PollivaColors.softSurfaceGradient,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: PollivaColors.borderViolet),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    gradient: PollivaColors.brandGradient,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    '#$rank Trending',
+                    style: const TextStyle(
+                      color: PollivaColors.pureWhite,
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                const Spacer(),
+                Text(
+                  poll.categoryLabel,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: PollivaColors.electricBlue,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Expanded(
+              child: Text(
+                poll.question,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: PollivaColors.inkIndigo,
+                  height: 1.3,
+                ),
+              ),
+            ),
+            Row(
+              children: [
+                const Icon(
+                  Icons.how_to_vote_rounded,
+                  size: 13,
+                  color: PollivaColors.royalPurple,
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  '${poll.totalVotes} votes',
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    color: PollivaColors.royalPurple,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                const Icon(
+                  Icons.forum_outlined,
+                  size: 13,
+                  color: PollivaColors.mutedSlate,
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  '${poll.totalCommentCount}',
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                    color: PollivaColors.mutedSlate,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

@@ -5,7 +5,7 @@ import 'package:rainwater_calculator/app.dart';
 
 void main() {
   testWidgets(
-      'Polliva discussion section supports commenting, sharing options, and replying',
+      'Polliva trending polls section displays popular and participated polls',
       (tester) async {
     await tester.pumpWidget(const PollivaApp());
     expect(find.text('Polliva'), findsOneWidget);
@@ -24,19 +24,19 @@ void main() {
     await tester.tap(find.text('Verify & Enter Polliva'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.textContaining('Discuss (').first);
+    expect(find.text('Trending Now'), findsOneWidget);
+
+    await tester.tap(find.text('Explore'));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('Discussion ('), findsOneWidget);
-    expect(find.text('Reply'), findsWidgets);
+    expect(find.text('Trending Polls'), findsOneWidget);
+    expect(find.text('All Trending'), findsOneWidget);
+    expect(find.text('Most Voted'), findsOneWidget);
+    expect(find.text('Most Discussed'), findsOneWidget);
+    expect(find.text('High Debate'), findsOneWidget);
 
-    await tester.enterText(
-      find.byType(TextField).last,
-      'Great consensus on this option!',
-    );
-    await tester.tap(find.byIcon(Icons.send_rounded));
+    await tester.tap(find.text('Most Voted'));
     await tester.pumpAndSettle();
-
-    expect(find.text('Great consensus on this option!'), findsOneWidget);
+    expect(find.text('#1 Trending'), findsOneWidget);
   });
 }

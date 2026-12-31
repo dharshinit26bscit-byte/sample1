@@ -105,6 +105,23 @@ class PollStore extends ChangeNotifier {
   List<Poll> get createdPolls =>
       _polls.where((poll) => poll.createdByMe).toList();
 
+  /// Computes a composite trending score from votes, discussion, and interest.
+  int trendingScore(Poll poll) {
+    final debateBoost = poll.totalVotes > 0 ? (100 - poll.consensusScore) : 0;
+    final featuredBoost = poll.isFeatured ? 60 : 0;
+    return poll.totalVotes +
+        (poll.totalCommentCount * 20) +
+        debateBoost +
+        featuredBoost;
+  }
+
+  /// Polls sorted by overall popularity, participation, and engagement.
+  List<Poll> get trendingPolls {
+    final sorted = [..._polls];
+    sorted.sort((a, b) => trendingScore(b).compareTo(trendingScore(a)));
+    return sorted;
+  }
+
   void setCategory(PollCategory category) {
     _selectedCategory = category;
     _selectedCustomCategory = null;
