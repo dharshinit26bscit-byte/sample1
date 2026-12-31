@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../models/poll.dart';
 import '../services/firestore_location_service.dart';
+import '../services/polliva_backend_service.dart';
 import '../services/vote_verification_service.dart';
 
 /// In-memory state store managing polls, voting, bookmarks, custom categories,
@@ -15,6 +16,7 @@ class PollStore extends ChangeNotifier {
   final List<Poll> _polls;
   final List<String> _customCategories = [];
   final FirestoreLocationService _locationService = FirestoreLocationService();
+  final PollivaBackendService _backendService = PollivaBackendService();
   final VoteVerificationService _verificationService =
       VoteVerificationService();
   final Random _random = Random();
@@ -32,6 +34,20 @@ class PollStore extends ChangeNotifier {
   CommunityScope get selectedScope => _selectedScope;
   String? get selectedCustomCategory => _selectedCustomCategory;
   String get searchQuery => _searchQuery;
+
+  Future<void> initialize() async {
+    final loaded = await _backendService.loadPolls();
+    if (loaded.isNotEmpty) {
+      _polls
+        ..clear()
+        ..addAll(loaded);
+      notifyListeners();
+    }
+  }
+
+  void _syncPolls() {
+    _backendService.savePolls(_polls);
+  }
 
   @override
   void dispose() {
@@ -281,6 +297,7 @@ class PollStore extends ChangeNotifier {
       votedAnonymously: useAnonymous,
       anonymousVotesCount: anonCount,
     );
+    _syncPolls();
     notifyListeners();
   }
 
@@ -491,6 +508,7 @@ class PollStore extends ChangeNotifier {
     _polls.insert(0, newPoll);
     _selectedCategory = PollCategory.all;
     _selectedCustomCategory = null;
+    _syncPolls();
     notifyListeners();
     if (location != null) {
       await syncLocationToFirestore(newPoll);

@@ -45,6 +45,7 @@ class _PollivaAppState extends State<PollivaApp> {
   @override
   void initState() {
     super.initState();
+    _store.initialize();
     _authStore.initialize();
     _settingsStore.initialize();
   }
