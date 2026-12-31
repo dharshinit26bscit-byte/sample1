@@ -43,6 +43,8 @@ class _CreatePollScreenState extends State<CreatePollScreen> {
 
   PollCategory _selectedCategory = PollCategory.tech;
   bool _useCustomCategory = false;
+  bool _allowAnonymous = true;
+  bool _anonymousHost = false;
   DateTime _deadline = DateTime.now().add(const Duration(hours: 24));
   String _selectedPresetDuration = '24h';
 
@@ -277,6 +279,8 @@ class _CreatePollScreenState extends State<CreatePollScreen> {
           _useCustomCategory ? _customCategoryController.text.trim() : null,
       optionDrafts: drafts,
       deadline: _deadline,
+      allowAnonymous: _allowAnonymous,
+      anonymousHost: _anonymousHost,
       authorName: user?.name ?? 'You',
       authorHandle: user?.handle ?? '@you',
     );
@@ -595,6 +599,50 @@ class _CreatePollScreenState extends State<CreatePollScreen> {
                         color: PollivaColors.royalPurple,
                         fontWeight: FontWeight.w600,
                       ),
+                    ),
+                    const SizedBox(height: 12),
+                    const Divider(color: PollivaColors.borderViolet),
+                    SwitchListTile.adaptive(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text(
+                        'Allow Anonymous Voting',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: PollivaColors.inkIndigo,
+                        ),
+                      ),
+                      subtitle: const Text(
+                        'Voters can hide their identity from others',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: PollivaColors.mutedSlate,
+                        ),
+                      ),
+                      value: _allowAnonymous,
+                      activeTrackColor: PollivaColors.royalPurple,
+                      onChanged: (v) => setState(() => _allowAnonymous = v),
+                    ),
+                    SwitchListTile.adaptive(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text(
+                        'Post Poll Anonymously',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: PollivaColors.inkIndigo,
+                        ),
+                      ),
+                      subtitle: const Text(
+                        'Show creator as Anonymous instead of your name',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: PollivaColors.mutedSlate,
+                        ),
+                      ),
+                      value: _anonymousHost,
+                      activeTrackColor: PollivaColors.electricBlue,
+                      onChanged: (v) => setState(() => _anonymousHost = v),
                     ),
                   ],
                 ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/poll.dart';
+import '../providers/auth_store.dart';
 import '../providers/poll_store.dart';
 import '../theme/app_theme.dart';
 import '../widgets/poll_card.dart';
@@ -10,10 +11,12 @@ class DashboardScreen extends StatelessWidget {
   const DashboardScreen({
     super.key,
     required this.store,
+    this.authStore,
     required this.onCreatePoll,
   });
 
   final PollStore store;
+  final AuthStore? authStore;
   final VoidCallback onCreatePoll;
 
   @override
@@ -21,6 +24,7 @@ class DashboardScreen extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final polls = store.filteredPolls;
     final featured = store.featuredPoll;
+    final isAnon = authStore?.anonymousMode ?? false;
 
     return SafeArea(
       child: CustomScrollView(
@@ -37,10 +41,22 @@ class DashboardScreen extends StatelessWidget {
                     value: store.searchQuery,
                     onChanged: store.setSearchQuery,
                   ),
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 12),
+                  if (authStore != null) ...[
+                    _AnonymousModeBanner(
+                      enabled: isAnon,
+                      onChanged: authStore!.setAnonymousMode,
+                    ),
+                    const SizedBox(height: 14),
+                  ] else
+                    const SizedBox(height: 6),
                   _FeaturedHeroCard(
                     poll: featured,
-                    onQuickVote: () => store.vote(featured.id, featured.options.first.id),
+                    onQuickVote: () => store.vote(
+                      featured.id,
+                      featured.options.first.id,
+                      anonymous: isAnon,
+                    ),
                   ),
                   const SizedBox(height: 20),
                   Text(
@@ -115,7 +131,12 @@ class DashboardScreen extends StatelessWidget {
                   final poll = polls[index];
                   return PollCard(
                     poll: poll,
-                    onVote: (optionId) => store.vote(poll.id, optionId),
+                    isAnonymousMode: isAnon,
+                    onVote: (optionId) => store.vote(
+                      poll.id,
+                      optionId,
+                      anonymous: isAnon,
+                    ),
                     onToggleBookmark: () => store.toggleBookmark(poll.id),
                   );
                 },
@@ -195,6 +216,75 @@ class _PollivaHeader extends StatelessWidget {
           label: const Text('New Poll'),
         ),
       ],
+    );
+  }
+}
+
+class _AnonymousModeBanner extends StatelessWidget {
+  const _AnonymousModeBanner({
+    required this.enabled,
+    required this.onChanged,
+  });
+
+  final bool enabled;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      decoration: BoxDecoration(
+        color: enabled ? PollivaColors.softViolet : PollivaColors.pureWhite,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: enabled
+              ? PollivaColors.royalPurple
+              : PollivaColors.borderViolet,
+        ),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            enabled
+                ? Icons.visibility_off_rounded
+                : Icons.visibility_outlined,
+            size: 20,
+            color: enabled
+                ? PollivaColors.royalPurple
+                : PollivaColors.mutedSlate,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  enabled ? 'Anonymous Voting Active' : 'Anonymous Voting',
+                  style: const TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: PollivaColors.inkIndigo,
+                  ),
+                ),
+                Text(
+                  enabled
+                      ? 'Your identity is hidden from other users'
+                      : 'Vote privately without revealing your profile',
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    color: PollivaColors.mutedSlate,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Switch.adaptive(
+            value: enabled,
+            activeTrackColor: PollivaColors.royalPurple,
+            onChanged: onChanged,
+          ),
+        ],
+      ),
     );
   }
 }

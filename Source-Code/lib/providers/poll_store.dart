@@ -70,27 +70,41 @@ class PollStore extends ChangeNotifier {
   }
 
   /// Casts or switches the user's vote on [pollId] for [optionId].
-  void vote(String pollId, String optionId) {
+  /// When [anonymous] is true (and the poll allows it), voter identity is hidden.
+  void vote(String pollId, String optionId, {bool anonymous = false}) {
     final index = _polls.indexWhere((p) => p.id == pollId);
     if (index == -1) return;
 
     final poll = _polls[index];
     final previousOptionId = poll.selectedOptionId;
-    if (previousOptionId == optionId) return;
+    final useAnonymous = anonymous && poll.allowAnonymous;
+    if (previousOptionId == optionId && poll.votedAnonymously == useAnonymous) {
+      return;
+    }
 
     final updatedOptions = poll.options.map((option) {
-      if (option.id == previousOptionId) {
+      if (previousOptionId != optionId && option.id == previousOptionId) {
         return option.copyWith(votes: option.votes > 0 ? option.votes - 1 : 0);
       }
-      if (option.id == optionId) {
+      if (previousOptionId != optionId && option.id == optionId) {
         return option.copyWith(votes: option.votes + 1);
       }
       return option;
     }).toList();
 
+    var anonCount = poll.anonymousVotesCount;
+    if (previousOptionId == null && useAnonymous) {
+      anonCount += 1;
+    } else if (previousOptionId != null &&
+        poll.votedAnonymously != useAnonymous) {
+      anonCount = useAnonymous ? anonCount + 1 : (anonCount > 0 ? anonCount - 1 : 0);
+    }
+
     _polls[index] = poll.copyWith(
       options: updatedOptions,
       selectedOptionId: optionId,
+      votedAnonymously: useAnonymous,
+      anonymousVotesCount: anonCount,
     );
     notifyListeners();
   }
@@ -110,6 +124,8 @@ class PollStore extends ChangeNotifier {
     String? customCategory,
     required List<PollOptionDraft> optionDrafts,
     required DateTime deadline,
+    bool allowAnonymous = true,
+    bool anonymousHost = false,
     String authorName = 'You',
     String authorHandle = '@you',
   }) {
@@ -136,13 +152,14 @@ class PollStore extends ChangeNotifier {
       id: id,
       question: question,
       description: description.trim(),
-      authorName: authorName,
-      authorHandle: authorHandle,
+      authorName: anonymousHost ? 'Anonymous' : authorName,
+      authorHandle: anonymousHost ? '@hidden' : authorHandle,
       category: category,
       customCategory:
           (cleanCustom != null && cleanCustom.isNotEmpty) ? cleanCustom : null,
       timeRemaining: '',
       deadline: deadline,
+      allowAnonymous: allowAnonymous,
       options: options,
       createdByMe: true,
     );
@@ -165,6 +182,7 @@ class PollStore extends ChangeNotifier {
           timeRemaining: '14h left',
           isFeatured: true,
           isBookmarked: true,
+          anonymousVotesCount: 42,
           options: [
             PollOption(
               id: 'p1_o1',

@@ -139,16 +139,19 @@ class OtpChallenge {
 class AuthStore extends ChangeNotifier {
   static const _usersKey = 'polliva_users_v1';
   static const _sessionKey = 'polliva_active_session_v1';
+  static const _anonKey = 'polliva_anonymous_mode_v1';
 
   final Map<String, _StoredCredential> _usersByEmail = {};
   PollivaUser? _currentUser;
   OtpChallenge? _pendingOtp;
   bool _initialized = false;
+  bool _anonymousMode = false;
 
   PollivaUser? get currentUser => _currentUser;
   bool get isAuthenticated => _currentUser != null;
   OtpChallenge? get pendingOtp => _pendingOtp;
   bool get initialized => _initialized;
+  bool get anonymousMode => _anonymousMode;
 
   Future<void> initialize() async {
     if (_initialized) return;
@@ -169,6 +172,7 @@ class AuthStore extends ChangeNotifier {
           jsonDecode(sessionRaw) as Map<String, dynamic>,
         );
       }
+      _anonymousMode = prefs.getBool(_anonKey) ?? false;
     } catch (_) {
       // Fallback gracefully to in-memory auth when preferences aren't available.
     }
@@ -405,6 +409,18 @@ class AuthStore extends ChangeNotifier {
     }
     _currentUser = user.copyWith(interests: updated);
     await _persist();
+    notifyListeners();
+  }
+
+  Future<void> setAnonymousMode(bool enabled) async {
+    if (_anonymousMode == enabled) return;
+    _anonymousMode = enabled;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_anonKey, enabled);
+    } catch (_) {
+      // Ignore storage errors in restricted environments.
+    }
     notifyListeners();
   }
 

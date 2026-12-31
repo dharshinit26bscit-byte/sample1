@@ -1,15 +1,21 @@
 import 'package:flutter/material.dart';
 
 import '../models/poll.dart';
+import '../providers/auth_store.dart';
 import '../providers/poll_store.dart';
 import '../theme/app_theme.dart';
 import '../widgets/poll_card.dart';
 
 /// Explore screen showcasing trending polls and topic insights.
 class ExploreScreen extends StatelessWidget {
-  const ExploreScreen({super.key, required this.store});
+  const ExploreScreen({
+    super.key,
+    required this.store,
+    this.authStore,
+  });
 
   final PollStore store;
+  final AuthStore? authStore;
 
   @override
   Widget build(BuildContext context) {
@@ -134,7 +140,12 @@ class ExploreScreen extends StatelessWidget {
           for (final poll in sortedByVotes) ...[
             PollCard(
               poll: poll,
-              onVote: (optionId) => store.vote(poll.id, optionId),
+              isAnonymousMode: authStore?.anonymousMode ?? false,
+              onVote: (optionId) => store.vote(
+                poll.id,
+                optionId,
+                anonymous: authStore?.anonymousMode ?? false,
+              ),
               onToggleBookmark: () => store.toggleBookmark(poll.id),
             ),
             const SizedBox(height: 14),

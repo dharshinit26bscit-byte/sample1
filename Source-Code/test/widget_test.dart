@@ -5,7 +5,7 @@ import 'package:rainwater_calculator/app.dart';
 
 void main() {
   testWidgets(
-      'Polliva auth, profile, and rich poll creation with images and custom category work',
+      'Polliva anonymous voting hides voter identity across home and polls',
       (tester) async {
     await tester.pumpWidget(const PollivaApp());
     expect(find.text('Polliva'), findsOneWidget);
@@ -24,13 +24,14 @@ void main() {
     await tester.tap(find.text('Verify & Enter Polliva'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Create'));
+    expect(find.text('Anonymous Voting'), findsOneWidget);
+    await tester.tap(find.byType(Switch).first);
     await tester.pumpAndSettle();
 
-    expect(find.text('Create a Poll'), findsOneWidget);
-    expect(find.text('Description (optional)'), findsOneWidget);
-    expect(find.text('Options & Images'), findsOneWidget);
-    expect(find.text('Custom'), findsOneWidget);
-    expect(find.text('Deadline'), findsOneWidget);
+    expect(find.text('Anonymous Voting Active'), findsOneWidget);
+    await tester.tap(find.text('Vote Top Choice'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Identity hidden'), findsOneWidget);
   });
 }

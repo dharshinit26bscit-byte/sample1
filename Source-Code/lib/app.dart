@@ -80,9 +80,13 @@ class _PollivaAppState extends State<PollivaApp> {
     final destinations = <Widget>[
       DashboardScreen(
         store: _store,
+        authStore: _authStore,
         onCreatePoll: () => setState(() => _selectedIndex = 2),
       ),
-      ExploreScreen(store: _store),
+      ExploreScreen(
+        store: _store,
+        authStore: _authStore,
+      ),
       CreatePollScreen(
         store: _store,
         authStore: _authStore,

@@ -106,11 +106,13 @@ class PollCard extends StatelessWidget {
     required this.poll,
     required this.onVote,
     required this.onToggleBookmark,
+    this.isAnonymousMode = false,
   });
 
   final Poll poll;
   final ValueChanged<String> onVote;
   final VoidCallback onToggleBookmark;
+  final bool isAnonymousMode;
 
   @override
   Widget build(BuildContext context) {
@@ -214,7 +216,46 @@ class PollCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                if (poll.hasVoted)
+                if (poll.votedAnonymously)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFEFF6FF),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: const Color(0xFFBFDBFE)),
+                    ),
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.visibility_off_rounded,
+                          size: 13,
+                          color: PollivaColors.electricBlue,
+                        ),
+                        SizedBox(width: 4),
+                        Text(
+                          'Identity hidden',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                            color: PollivaColors.electricBlue,
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                else if (poll.allowAnonymous && isAnonymousMode)
+                  Text(
+                    'Anonymous mode ready',
+                    style: textTheme.bodySmall?.copyWith(
+                      color: PollivaColors.royalPurple,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  )
+                else if (poll.hasVoted)
                   Text(
                     'Tap another option to switch',
                     style: textTheme.bodySmall?.copyWith(

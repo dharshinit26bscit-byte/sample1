@@ -498,6 +498,40 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ],
             ),
           ),
+          const SizedBox(height: 16),
+          Card(
+            child: SwitchListTile.adaptive(
+              secondary: Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: PollivaColors.softViolet,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(
+                  Icons.visibility_off_rounded,
+                  color: PollivaColors.royalPurple,
+                ),
+              ),
+              title: const Text(
+                'Anonymous Voting Mode',
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  color: PollivaColors.inkIndigo,
+                ),
+              ),
+              subtitle: const Text(
+                'Hide your identity when participating in polls',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: PollivaColors.mutedSlate,
+                ),
+              ),
+              value: widget.authStore.anonymousMode,
+              activeTrackColor: PollivaColors.royalPurple,
+              onChanged: widget.authStore.setAnonymousMode,
+            ),
+          ),
           const SizedBox(height: 20),
           Text(
             'Interests',
@@ -702,7 +736,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
             for (final poll in historyPolls) ...[
               PollCard(
                 poll: poll,
-                onVote: (optionId) => widget.store.vote(poll.id, optionId),
+                isAnonymousMode: widget.authStore.anonymousMode,
+                onVote: (optionId) => widget.store.vote(
+                  poll.id,
+                  optionId,
+                  anonymous: widget.authStore.anonymousMode,
+                ),
                 onToggleBookmark: () => widget.store.toggleBookmark(poll.id),
               ),
               const SizedBox(height: 14),

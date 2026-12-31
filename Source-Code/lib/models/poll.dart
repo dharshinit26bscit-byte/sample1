@@ -69,6 +69,9 @@ class Poll {
     this.deadline,
     required this.options,
     this.selectedOptionId,
+    this.allowAnonymous = true,
+    this.votedAnonymously = false,
+    this.anonymousVotesCount = 0,
     this.isBookmarked = false,
     this.isFeatured = false,
     this.createdByMe = false,
@@ -85,6 +88,9 @@ class Poll {
   final DateTime? deadline;
   final List<PollOption> options;
   final String? selectedOptionId;
+  final bool allowAnonymous;
+  final bool votedAnonymously;
+  final int anonymousVotesCount;
   final bool isBookmarked;
   final bool isFeatured;
   final bool createdByMe;
@@ -126,6 +132,9 @@ class Poll {
     List<PollOption>? options,
     String? selectedOptionId,
     bool clearSelectedOption = false,
+    bool? allowAnonymous,
+    bool? votedAnonymously,
+    int? anonymousVotesCount,
     bool? isBookmarked,
     bool? isFeatured,
     bool? createdByMe,
@@ -143,6 +152,9 @@ class Poll {
       options: options ?? this.options,
       selectedOptionId:
           clearSelectedOption ? null : (selectedOptionId ?? this.selectedOptionId),
+      allowAnonymous: allowAnonymous ?? this.allowAnonymous,
+      votedAnonymously: votedAnonymously ?? this.votedAnonymously,
+      anonymousVotesCount: anonymousVotesCount ?? this.anonymousVotesCount,
       isBookmarked: isBookmarked ?? this.isBookmarked,
       isFeatured: isFeatured ?? this.isFeatured,
       createdByMe: createdByMe ?? this.createdByMe,
