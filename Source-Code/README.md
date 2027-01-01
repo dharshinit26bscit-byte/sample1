@@ -52,30 +52,46 @@ Key capabilities include:
 ## Technical Flow Diagram
 
 ```mermaid
-flowchart TD
-    A["App Launch (main.dart)"] --> B["Initialize Firebase & Stores"]
-    B --> C["Animated SplashScreen"]
-    C --> D{"Authenticated?"}
+flowchart LR
+    subgraph Entry["1. App Startup & Security"]
+        direction TB
+        A["main.dart<br/>Firebase + Stores Init"] --> B["Animated<br/>SplashScreen"]
+        B --> C{"Authenticated?"}
+        C -- No --> D["Login / Register<br/>(Email, Phone, Google)"]
+        D --> E["OTP Verification<br/>(6-Digit Code)"]
+        E --> F["PollivaApp<br/>5-Tab Shell"]
+        C -- Yes --> F
+    end
 
-    D -- No --> E["LoginScreen / RegisterScreen (Email, Phone, Google)"]
-    E --> F["OtpVerificationScreen (6-digit OTP)"]
-    F --> G["PollivaApp Home Shell"]
-    D -- Yes --> G
+    subgraph Tabs["2. Core App Screens"]
+        direction TB
+        T1["Home<br/>Feed, Trending, Recommended,<br/>Decision Board, Notifications"]
+        T2["Explore<br/>Trending Filters, Consensus Pulse,<br/>Multi-Poll Compare"]
+        T3["Map<br/>Global Opinion Map,<br/>Nearby Polls"]
+        T4["Create<br/>Option Images, AI Assistant,<br/>Voice Studio (Tamil to EN)"]
+        T5["Profile<br/>Trust Score, Achievements,<br/>Theme / Font / Language, Admin"]
+    end
 
-    G --> T1["Home (DashboardScreen): Featured, Trending, Recommended, Feed"]
-    G --> T2["Explore (ExploreScreen): Trending Filters, Consensus Pulse"]
-    G --> T3["Map (OpinionMapScreen): Interactive Vector Map & Markers"]
-    G --> T4["Create (CreatePollScreen): Images, AI Assistant, Voice (Tamil->EN)"]
-    G --> T5["Profile (ProfileScreen): Trust Score, Achievements, Settings, Admin"]
+    subgraph Services["3. Business Logic & Engines"]
+        direction TB
+        S1["PollStore &<br/>VoteVerificationService"]
+        S2["AiPollAssistant &<br/>VoicePollService"]
+        S3["TrustScore, Predictions<br/>& Gamification"]
+        S4["AuthStore, SettingsStore<br/>& AdminStore"]
+    end
 
-    T1 --> S1["PollStore & VoteVerificationService"]
-    T2 --> S1
-    T3 --> S1
-    T4 --> S1
-    T5 --> S2["AuthStore, SettingsStore, AdminStore"]
+    subgraph Storage["4. Backend & Database"]
+        direction TB
+        DB1["Cloud Firestore<br/>(polls, users, poll_locations)"]
+        DB2["SharedPreferences<br/>(Offline Cache & Auth)"]
+    end
 
-    S1 --> DB["PollivaBackendService (Cloud Firestore + SharedPreferences)"]
-    S2 --> DB
+    F --> T1 & T2 & T3 & T4 & T5
+    T1 & T2 & T3 --> S1
+    T4 --> S2
+    T1 & T2 & T5 --> S3
+    T5 --> S4
+    S1 & S4 --> DB1 & DB2
 ```
 
 ---
